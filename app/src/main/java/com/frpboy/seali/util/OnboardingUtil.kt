@@ -3,6 +3,10 @@ package com.frpboy.seali.util
 import android.content.Context
 import androidx.compose.runtime.mutableStateOf
 import com.frpboy.seali.ui.page.onboarding.OnboardingResult
+import com.frpboy.seali.util.PreferenceUtil.getBoolean
+import com.frpboy.seali.util.PreferenceUtil.getInt
+import com.frpboy.seali.util.PreferenceUtil.updateBoolean
+import com.frpboy.seali.util.PreferenceUtil.updateInt
 
 /** "Get started" was pressed and the tour ran to its last page. Means the user walked
  * through the guide; never means any permission was granted. */
