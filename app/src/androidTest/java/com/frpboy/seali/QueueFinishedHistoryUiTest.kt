@@ -86,8 +86,9 @@ class QueueFinishedHistoryUiTest {
             // reported as such, not as a clean reproduction of the original check.
             Log.i(TAG, "All(2) existed after " + (System.currentTimeMillis() - waitStart) + " ms (wait-assisted pass)")
             val all2 = compose.onNodeWithText("All (2)")
-            // ui-test 1.8 dropped assertExists(); fetchSemanticsNode() is the same
-            // existence gate: it throws "Failed: assertExists." when absent.
+            // assertExists did not resolve against the ui-test version in use
+            // (compiler: "Unresolved reference"); fetchSemanticsNode() is the same
+            // existence gate: it throws when the node is absent.
             val node = all2.fetchSemanticsNode()
             Log.i(TAG, "root boundsInRoot=" + compose.onRoot().fetchSemanticsNode().boundsInRoot)
             Log.i(
