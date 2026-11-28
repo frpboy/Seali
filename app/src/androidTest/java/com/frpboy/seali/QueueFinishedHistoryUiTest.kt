@@ -9,6 +9,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.printToLog
 import androidx.test.platform.app.InstrumentationRegistry
 import com.frpboy.seali.database.objects.DownloadedVideoInfo
@@ -100,6 +101,11 @@ class QueueFinishedHistoryUiTest {
             compose.onRoot().printToLog(TAG)
             capture("queue-history-preassert.png")
             compose.onNodeWithText("All (2)").assertIsDisplayed()
+            // The chip row is an intentional horizontalScroll; at 1080 px the Finished
+            // chip starts off-screen. Scroll it into view like a user, then assert.
+            Log.i(TAG, "Finished(2) before scroll boundsInRoot=" + compose.onNodeWithText("Finished (2)").fetchSemanticsNode().boundsInRoot)
+            compose.onNodeWithText("Finished (2)").performScrollTo()
+            Log.i(TAG, "Finished(2) after scroll boundsInRoot=" + compose.onNodeWithText("Finished (2)").fetchSemanticsNode().boundsInRoot)
             compose.onNodeWithText("Finished (2)").assertIsDisplayed().performClick()
             compose.onNodeWithText("First saved download").assertIsDisplayed()
             compose.onNodeWithText("Second saved download").assertIsDisplayed()

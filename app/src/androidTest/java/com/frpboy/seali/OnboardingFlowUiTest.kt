@@ -163,7 +163,7 @@ class OnboardingFlowUiTest {
             .performClick()
         compose.waitUntil(10_000) {
             compose
-                .onAllNodesWithText(s(R.string.general_settings))
+                .onAllNodesWithText(s(R.string.general_settings_desc))
                 .fetchSemanticsNodes()
                 .isNotEmpty()
         }
@@ -231,10 +231,11 @@ class OnboardingFlowUiTest {
             assertEngineInitOk()
             // The real replay path: drawer -> Settings -> "Replay app tour".
             openDrawerAndGoToSettings()
-            // Scroll the Settings list - the scrollable containing the "General"
-            // section, not the drawer or a transitioning destination.
+            // Scroll the Settings list: the scrollable containing the Settings-only
+            // general_settings_desc text. "General" itself also labels a drawer item,
+            // so it cannot identify the Settings page or its scroll container.
             compose
-                .onAllNodes(hasScrollAction() and hasAnyDescendant(hasText(s(R.string.general_settings))))
+                .onAllNodes(hasScrollAction() and hasAnyDescendant(hasText(s(R.string.general_settings_desc))))
                 .filterToOne(hasClickAction().not())
                 .performScrollToNode(hasText(s(R.string.replay_app_tour)))
             compose.onNodeWithText(s(R.string.replay_app_tour)).performClick()
