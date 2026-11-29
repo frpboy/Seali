@@ -92,6 +92,12 @@ private fun info(page: OnboardingPage): StepInfo =
         OnboardingPage.INSTALL_UPDATES -> StepInfo(Icons.Outlined.SystemUpdate, R.string.onboarding_updates_title, R.string.onboarding_updates_desc)
     }
 
+/** Per-app system question for this build only; generic flavor declares the permission, play never does. */
+@android.annotation.SuppressLint("BatteryLife")
+private fun requestBatteryExemption(context: android.content.Context, pkg: Uri) {
+    context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg))
+}
+
 /** True when this build's own manifest declares the per-app battery exemption request. */
 @Suppress("DEPRECATION")
 private fun declaresBatteryRequest(context: android.content.Context): Boolean =
@@ -352,16 +358,22 @@ internal fun PageAction(
                 Text(stringResource(R.string.onboarding_allow_notifications))
             }
         }
-        OnboardingPage.BATTERY ->
+        OnboardingPage.BATTERY -> {
+            var directBatteryAsked by rememberSaveable { mutableStateOf(false) }
             Button(
                 onClick = {
                     val list = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-                    if (batteryRouteFor(declaresBatteryRequest(context)) == BatteryRoute.DIRECT_REQUEST) {
-                        // Per-app system question. On return the lifecycle observer re-reads the
-                        // real state; if not exempt, the same button is offered again and the
-                        // fallback below opens the full list instead of repeating the question.
+                    val route =
+                        batteryRouteFor(
+                            declaresDirectRequest = declaresBatteryRequest(context),
+                            alreadyAsked = directBatteryAsked,
+                        )
+                    if (route == BatteryRoute.DIRECT_REQUEST) {
+                        // Asked once. On return the lifecycle observer re-reads the real OS state;
+                        // if the app is still not exempt, the next press opens the battery list.
+                        directBatteryAsked = true
                         try {
-                            context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg))
+                            requestBatteryExemption(context, pkg)
                         } catch (e: ActivityNotFoundException) {
                             launchSettings(list)
                         } catch (e: SecurityException) {
@@ -374,6 +386,7 @@ internal fun PageAction(
             ) {
                 Text(stringResource(R.string.open_settings))
             }
+        }
         OnboardingPage.FILE_ACCESS ->
             Button(
                 onClick = {

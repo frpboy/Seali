@@ -184,8 +184,22 @@ android {
 
                 val baseAbiCode = abiCodes[name]
 
+                // Private test identity only (debug + -PsealiTestIdentity=true): a higher code so a
+                // rebuilt test APK updates the installed one. Production, SBS and Play keep their values.
+                val testBump =
+                    if (
+                        providers.gradleProperty("sealiTestIdentity").orNull == "true" &&
+                            variant.buildType == "debug"
+                    ) {
+                        10
+                    } else {
+                        0
+                    }
+
                 if (baseAbiCode != null) {
-                    output.versionCode.set(baseAbiCode + (output.versionCode.get() ?: 0))
+                    output.versionCode.set(baseAbiCode + (output.versionCode.get() ?: 0) + testBump)
+                } else if (testBump > 0) {
+                    output.versionCode.set((output.versionCode.get() ?: 0) + testBump)
                 }
             }
         }

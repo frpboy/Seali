@@ -267,8 +267,10 @@ class OnboardingEligibilityTest {
     }
 
     @Test
-    fun `battery step uses the per-app question only when the build declares it`() {
-        assertEquals(BatteryRoute.DIRECT_REQUEST, batteryRouteFor(declaresDirectRequest = true))
-        assertEquals(BatteryRoute.SETTINGS_LIST, batteryRouteFor(declaresDirectRequest = false))
+    fun `battery step asks the per-app question once then offers the list`() {
+        assertEquals(BatteryRoute.DIRECT_REQUEST, batteryRouteFor(declaresDirectRequest = true, alreadyAsked = false))
+        assertEquals(BatteryRoute.SETTINGS_LIST, batteryRouteFor(declaresDirectRequest = true, alreadyAsked = true))
+        assertEquals(BatteryRoute.SETTINGS_LIST, batteryRouteFor(declaresDirectRequest = false, alreadyAsked = false))
+        assertEquals(BatteryRoute.SETTINGS_LIST, batteryRouteFor(declaresDirectRequest = false, alreadyAsked = true))
     }
 }

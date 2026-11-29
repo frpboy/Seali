@@ -98,9 +98,10 @@ fun stepControls(page: OnboardingPage, granted: Boolean, promptAnswered: Boolean
 enum class BatteryRoute { DIRECT_REQUEST, SETTINGS_LIST }
 
 /**
- * The per-app "always run in the background" question is only used when this build declares
- * REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (generic flavor only; Play policy restricts it and the
- * play manifest removes it). Every other build opens the system battery list.
+ * The per-app "always run in the background" question is used only once, and only when this
+ * build declares REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (generic flavor only; Google Play policy
+ * restricts it and the play manifest removes it). After it was asked once, and in every build
+ * without the declaration, the step opens the system battery list.
  */
-fun batteryRouteFor(declaresDirectRequest: Boolean): BatteryRoute =
-    if (declaresDirectRequest) BatteryRoute.DIRECT_REQUEST else BatteryRoute.SETTINGS_LIST
+fun batteryRouteFor(declaresDirectRequest: Boolean, alreadyAsked: Boolean): BatteryRoute =
+    if (declaresDirectRequest && !alreadyAsked) BatteryRoute.DIRECT_REQUEST else BatteryRoute.SETTINGS_LIST
