@@ -207,7 +207,12 @@ jobs:
         if: ${{ inputs.sentry_receipt }}
         env:
           SEALI_SENTRY_RECEIPT: "1"
-        run: ./gradlew -PfunctionalAlphaCandidate -PSEALI_SENTRY_TEST_RECEIPT=true testGenericDebugUnitTest --tests 'com.frpboy.seali.SentryReceiptRunTest' -i --console=plain 2>&1 | grep -E "SENTRY_RECEIPT_RESULT|SentryReceiptRunTest|BUILD "
+        run: |
+          set +e
+          ./gradlew -PfunctionalAlphaCandidate -PSEALI_SENTRY_TEST_RECEIPT=true testGenericDebugUnitTest --tests 'com.frpboy.seali.SentryReceiptRunTest' -i --console=plain > /tmp/receipt.log 2>&1
+          rc=$?
+          grep -E "SENTRY_RECEIPT_RESULT|SentryReceiptRunTest|BUILD |What went wrong|error:|e: |FAILED|Exception" /tmp/receipt.log | cut -c1-300 | head -40
+          exit $rc
 
       - name: Run buildSrc unit tests
         run: ./gradlew -p buildSrc test --console=plain
