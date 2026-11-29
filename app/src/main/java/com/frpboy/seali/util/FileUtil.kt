@@ -1,6 +1,5 @@
 package com.frpboy.seali.util
 
-import com.frpboy.seali.BuildConfig
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -14,6 +13,7 @@ import androidx.annotation.CheckResult
 import androidx.core.content.FileProvider
 import androidx.documentfile.provider.DocumentFile
 import com.frpboy.seali.App.Companion.context
+import com.frpboy.seali.BuildConfig
 import com.frpboy.seali.R
 import java.io.File
 import java.security.MessageDigest
