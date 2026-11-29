@@ -16,7 +16,7 @@ GRADLE = ROOT / 'app/build.gradle.kts'
 PLAY_MANIFEST = ROOT / 'app/src/play/AndroidManifest.xml'
 APP_UPDATER = ROOT / 'app/src/main/java/com/frpboy/seali/ui/page/AppUpdater.kt'
 ANDROID_CI = ROOT / '.github/workflows/android_ci.yml'
-GENERIC_MANIFEST = ROOT / 'app/src/generic/AndroidManifest.xml'
+MAIN_MANIFEST = ROOT / 'app/src/main/AndroidManifest.xml'
 
 PLAY_PACKAGE = 'com.frpboy.seali.google'
 GITHUB_PACKAGE = 'com.frpboy.seali'
@@ -87,18 +87,27 @@ class PlayVariantSeparationTests(unittest.TestCase):
         self.assertIn('android.permission.REQUEST_INSTALL_PACKAGES', removed)
         self.assertIn('android.permission.MANAGE_EXTERNAL_STORAGE', removed)
 
-    def test_generic_flavor_keeps_install_permission_for_the_sideload_updater(self):
+    def test_install_permission_declared_in_main_removed_only_for_play(self):
         # The sideload updater and the onboarding "Installing updates" step run on the
-        # generic flavor and need REQUEST_INSTALL_PACKAGES declared, otherwise Android
+        # non-Play flavors and need REQUEST_INSTALL_PACKAGES declared, otherwise Android
         # shows a disabled "Install unknown apps" toggle. Only play removes it.
-        if GENERIC_MANIFEST.exists():
-            root = ET.fromstring(GENERIC_MANIFEST.read_text())
-            removed = {
+        perm = 'android.permission.REQUEST_INSTALL_PACKAGES'
+
+        def names(path, node=None):
+            root = ET.fromstring(path.read_text())
+            return {
                 el.attrib.get(ANDROID_NS + 'name')
                 for el in root.findall('uses-permission')
-                if el.attrib.get(TOOLS_NS + 'node') == 'remove'
+                if node is None or el.attrib.get(TOOLS_NS + 'node') == node
             }
-            self.assertNotIn('android.permission.REQUEST_INSTALL_PACKAGES', removed)
+
+        self.assertIn(perm, names(MAIN_MANIFEST))
+        self.assertNotIn(perm, names(MAIN_MANIFEST, 'remove'))
+        self.assertIn(perm, names(PLAY_MANIFEST, 'remove'))
+        for flavor in ('generic', 'githubPreview', 'fdroid'):
+            overlay = ROOT / 'app/src' / flavor / 'AndroidManifest.xml'
+            if overlay.exists():
+                self.assertNotIn(perm, names(overlay, 'remove'), flavor)
 
     def test_sideload_updater_is_flavor_gated_not_package_gated(self):
         text = APP_UPDATER.read_text()

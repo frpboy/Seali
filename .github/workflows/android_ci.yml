@@ -245,6 +245,12 @@ jobs:
           ./gradlew -PfunctionalAlphaCandidate :app:processGenericDebugMainManifest --console=plain
           python3 scripts/release-qualification/verify-merged-manifest-sentry.py
 
+      # The generic sideload updater and tour need REQUEST_INSTALL_PACKAGES; Play must never carry it.
+      - name: Verify merged manifests install-permission split
+        run: |
+          ./gradlew -PfunctionalAlphaCandidate :app:processGenericDebugMainManifest :app:processPlayDebugMainManifest --console=plain
+          python3 scripts/release-qualification/verify-merged-manifest-install-permission.py
+
       # Verification is secret-free for every push/PR and default manual run.
       # Owner signing/release packaging require an explicit manual opt-in.
       # Public artifact upload remains separately gated and is distribution.
