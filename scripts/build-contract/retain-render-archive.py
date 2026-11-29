@@ -19,16 +19,18 @@ def pack(render_dir):
     if len(pngs)<20:raise ValueError('too few rendered PNGs: %d'%len(pngs))
     index=base/'index.sha256'
     if not index.is_file():raise ValueError('missing index.sha256')
-    names={f.name for f in pngs}|{'index.sha256'}
+    methods=base/'capture-methods.txt'
+    if not methods.is_file():raise ValueError('missing capture-methods.txt')
+    names={f.name for f in pngs}|{'index.sha256','capture-methods.txt'}
     if {f.name for f in files}!=names:raise ValueError('unexpected files in render dir')
     expected=sorted(re.split(r'\s+',l.strip(),maxsplit=1) for l in index.read_text().splitlines())
     for digest,name in expected:
         p=base/name.lstrip('* ')
         if p.is_symlink() or not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=digest:raise ValueError('index mismatch: '+name)
-    if len(expected)!=len(pngs):raise ValueError('index does not cover every PNG')
+    if len(expected)!=len(pngs)+1 or 'capture-methods.txt' not in {n.lstrip('* ') for _,n in expected}:raise ValueError('index must cover every PNG and capture-methods.txt')
     buf=io.BytesIO()
     with tarfile.open(fileobj=buf,mode='w') as tar:
-        for f in pngs+[index]:
+        for f in pngs+[methods,index]:
             info=tar.gettarinfo(str(f),arcname=f.name);info.uid=info.gid=0;info.uname=info.gname='';info.mtime=0
             with open(f,'rb') as fh:tar.addfile(info,fh)
     return buf.getvalue(),len(pngs)

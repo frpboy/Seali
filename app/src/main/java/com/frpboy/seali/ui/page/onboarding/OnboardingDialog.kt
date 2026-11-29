@@ -32,7 +32,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import android.os.PowerManager
@@ -177,6 +179,7 @@ fun OnboardingDialog(onFinished: (OnboardingResult) -> Unit) {
 
 /** Stateless body of one tour step. Used by the dialog and rendered directly by the JVM render
  * test, so the pictures show the real composable, not a copy. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun OnboardingStepScreen(
     page: OnboardingPage,
@@ -217,9 +220,10 @@ internal fun OnboardingStepScreen(
                 if (step.chips.isNotEmpty()) {
                     Spacer(Modifier.height(20.dp))
                     // Plain, non-clickable labels (not controls) reusing the app's own strings.
-                    Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         step.chips.forEach {
                             Surface(
@@ -238,7 +242,8 @@ internal fun OnboardingStepScreen(
                 when (controls.note) {
                     StepNote.ALREADY_ALLOWED ->
                         Text(
-                            modifier = Modifier.padding(top = 16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                            textAlign = TextAlign.Start,
                             text =
                                 stringResource(
                                     if (page == OnboardingPage.BATTERY) R.string.onboarding_battery_already
@@ -248,7 +253,8 @@ internal fun OnboardingStepScreen(
                         )
                     StepNote.NOT_ENABLED ->
                         Text(
-                            modifier = Modifier.padding(top = 16.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                            textAlign = TextAlign.Start,
                             text = stringResource(R.string.onboarding_not_enabled),
                             style = MaterialTheme.typography.titleSmall,
                         )
@@ -256,7 +262,8 @@ internal fun OnboardingStepScreen(
                 }
                 if (launchFailed) {
                     Text(
-                        modifier = Modifier.padding(top = 12.dp),
+                        modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                        textAlign = TextAlign.Start,
                         text = stringResource(R.string.onboarding_settings_launch_failed),
                     )
                 }

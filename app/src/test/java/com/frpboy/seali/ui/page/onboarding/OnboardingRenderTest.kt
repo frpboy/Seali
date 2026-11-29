@@ -85,6 +85,8 @@ class OnboardingRenderTest {
         val launchFailed: Boolean = false,
     )
 
+    private val methods = mutableListOf<String>()
+
     private val pages = onboardingPages(sdkInt = 34, isGenericFlavor = true)
 
     private fun shots(): List<Shot> = buildList {
@@ -104,9 +106,11 @@ class OnboardingRenderTest {
     private fun snapshot(name: String): android.graphics.Bitmap {
         org.robolectric.shadows.ShadowLooper.idleMainLooper()
         try {
-            return rule.onRoot().captureToImage().asAndroidBitmap()
+            val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+            methods.add("$name: compose-captureToImage")
+            return bmp
         } catch (e: Throwable) {
-            println("captureToImage failed for $name (${e.javaClass.simpleName}); drawing the view tree directly")
+            methods.add("$name: direct-view-draw (captureToImage failed: ${e.javaClass.simpleName})")
         }
         val view = rule.activity.window.decorView
         val w = view.width.takeIf { it > 0 } ?: 1080
@@ -200,5 +204,6 @@ class OnboardingRenderTest {
             }
             assertTrue("empty render for ${s.name}", file.length() > 2000)
         }
+        File(outDir, "capture-methods.txt").writeText(methods.joinToString("\n", postfix = "\n"))
     }
 }
