@@ -209,6 +209,13 @@ android {
                 applicationIdSuffix = ".debug.sbs"
                 resValue("string", "app_name", "Seali Debug SBS")
             }
+            // Persistent test-only identity (own applicationId, own signer). Only when
+            // -PsealiTestIdentity=true; never used for release or Play. The build never sees the key:
+            // the APK is re-signed afterwards by a separate step.
+            if (providers.gradleProperty("sealiTestIdentity").orNull == "true") {
+                applicationIdSuffix = ".debug.test"
+                resValue("string", "app_name", "Seali Test")
+            }
         }
     }
 

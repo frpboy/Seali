@@ -40,6 +40,12 @@ name: Alpha8 consumer ARM64 build and static gates
 
 on:
   workflow_dispatch:
+    inputs:
+      test_identity:
+        description: 'Build the private test identity (com.frpboy.seali.debug.test) instead of the side-by-side identity. No signing here; signed locally afterwards.'
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -156,9 +162,12 @@ jobs:
           print("app serialization units: 8/8 clean across both classes")
           PYEOF
       - name: Assemble ARM64 app and instrumentation APKs
+        env:
+          TEST_IDENTITY: ${{ inputs.test_identity }}
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon assembleGenericDebug assembleGenericDebugAndroidTest -PsealiSideBySide=true
+          if [ "$TEST_IDENTITY" = "true" ]; then id_flag=-PsealiTestIdentity=true; else id_flag=-PsealiSideBySide=true; fi
+          ./gradlew --no-daemon assembleGenericDebug assembleGenericDebugAndroidTest "$id_flag"
           mapfile -t app_apk < <(find app/build/outputs/apk/generic/debug -maxdepth 1 -name '*.apk' | sort)
           mapfile -t test_apk < <(find app/build/outputs/apk/androidTest/generic/debug -maxdepth 1 -name '*.apk' | sort)
           if [ "${#app_apk[@]}" -ne 1 ] || [ "${#test_apk[@]}" -ne 1 ]; then
