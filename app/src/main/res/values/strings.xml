@@ -219,6 +219,7 @@
     <string name="disable_preview_desc">No display of thumbnails during download</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_error_notice_desc">This build sends a minimal error notice when the app hits an error. It has no setting; see the privacy policy.</string>
     <string name="use_custom_command">Use custom command</string>
     <string name="private_directory">Private directory</string>
     <string name="private_directory_desc">Store downloads in a hidden directory</string>

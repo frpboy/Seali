@@ -65,8 +65,7 @@ if (hasAnyPlaySigningValue && !playSigningConfigured) {
     )
 }
 
-// Crash reporting (owner decision of 2026-11-15, "Enable for all", covering
-// minimal automatic reporting with a privacy-text update): the owner's Sentry project is
+// Crash reporting: the owner's Sentry project is
 // K4NN4N/seali (Android). Its DSN is a public client key, not a secret. It is
 // wired ONLY into the GitHub-channel flavors (generic, githubPreview) in
 // productFlavors below. The defaultConfig value stays blank, fdroid inherits

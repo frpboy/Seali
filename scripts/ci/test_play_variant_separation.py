@@ -39,7 +39,7 @@ class PlayVariantSeparationTests(unittest.TestCase):
         self.assertIn(f'applicationId = "{PLAY_PACKAGE}"', block)
 
     def test_sentry_dsn_wired_only_into_github_channel_flavors(self):
-        # Owner decision 2026-11-15 ("Enable for all"): the K4NN4N/seali DSN (a public client
+        # The K4NN4N/seali DSN (a public client
         # key) ships in the GitHub-channel builds only. The Play build stays
         # blank: its Data Safety declaration states no data is collected and
         # qualify_play_aab.py requires Sentry disabled in the Play bundle.
