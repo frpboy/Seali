@@ -14,17 +14,47 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.assertIsDisplayed
 import com.frpboy.seali.R
+import com.frpboy.seali.download.DownloaderV2
 import com.frpboy.seali.ui.theme.SealTheme
 import java.io.File
 import java.io.FileOutputStream
+import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Robolectric instantiates every manifest receiver, and NotificationActionReceiver reads Koin in its
+ * constructor. This stand-in Application starts Koin with an inert DownloaderV2 so that instantiation
+ * succeeds. The inert proxy is never called by the render test; no app logic runs.
+ */
+class RenderTestApplication : android.app.Application() {
+    init {
+        if (GlobalContext.getOrNull() == null) {
+            startKoin {
+                modules(
+                    module {
+                        single<DownloaderV2> {
+                            java.lang.reflect.Proxy.newProxyInstance(
+                                DownloaderV2::class.java.classLoader,
+                                arrayOf(DownloaderV2::class.java),
+                            ) { _, _, _ -> null } as DownloaderV2
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
 
 /**
  * RENDER, NOT DEVICE. Draws the real [OnboardingStepScreen] and [PageAction] on the JVM at phone
@@ -39,8 +69,10 @@ import org.robolectric.annotation.GraphicsMode
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w360dp-h780dp-xxhdpi", application = android.app.Application::class)
+@Config(sdk = [34], qualifiers = "w360dp-h780dp-xxhdpi", application = RenderTestApplication::class)
 class OnboardingRenderTest {
+    @After fun stopKoinAfter() { stopKoin() }
+
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
 
     private data class Shot(
