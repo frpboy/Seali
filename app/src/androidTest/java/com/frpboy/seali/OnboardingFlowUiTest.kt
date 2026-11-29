@@ -20,6 +20,7 @@ import androidx.compose.ui.test.printToLog
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.frpboy.seali.ui.page.onboarding.GENERIC_FLAVOR
+import com.frpboy.seali.ui.page.onboarding.onboardingPages
 import com.frpboy.seali.util.ONBOARDING_AUTO_SHOW_ELIGIBLE
 import com.frpboy.seali.util.ONBOARDING_DECLINED
 import com.frpboy.seali.util.ONBOARDING_DONE
@@ -181,22 +182,58 @@ class OnboardingFlowUiTest {
             }
             compose.onNodeWithText(s(R.string.onboarding_welcome_title)).assertIsDisplayed()
             Thread.sleep(1_200) // video frame of the welcome page
-            compose.onNodeWithText(s(R.string.onboarding_next)).performClick()
-            // Pages after welcome depend on device API and flavor, mirroring
-            // onboardingPages(): notifications (API 33+), battery, storage (generic).
-            val remaining =
+            // Walk every step in onboardingPages() order. Steps are identified by the unique
+            // "Step n of N" marker: titles such as "Add a link" also label real app controls.
+            val total =
+                onboardingPages(Build.VERSION.SDK_INT, BuildConfig.FLAVOR == GENERIC_FLAVOR).size
+            val usageTitles =
+                listOf(
+                    R.string.onboarding_welcome_title,
+                    R.string.onboarding_add_title,
+                    R.string.onboarding_share_title,
+                    R.string.onboarding_options_title,
+                    R.string.onboarding_folder_title,
+                    R.string.onboarding_queue_title,
+                    R.string.onboarding_finished_title,
+                    R.string.onboarding_settings_title,
+                )
+            val permissionTitles =
                 buildList {
                     if (Build.VERSION.SDK_INT >= 33) add(R.string.onboarding_notifications_title)
                     add(R.string.onboarding_battery_title)
-                    if (BuildConfig.FLAVOR == GENERIC_FLAVOR) add(R.string.onboarding_storage_title)
+                    if (BuildConfig.FLAVOR == GENERIC_FLAVOR && Build.VERSION.SDK_INT >= 30) {
+                        add(R.string.onboarding_files_title)
+                    }
+                    if (BuildConfig.FLAVOR == GENERIC_FLAVOR) add(R.string.onboarding_updates_title)
                 }
-            for (title in remaining) {
+            val titles = usageTitles + permissionTitles
+            assertTrue("page count must match onboardingPages()", titles.size == total)
+            titles.forEachIndexed { i, title ->
+                val marker = s(R.string.onboarding_step_of).format(i + 1, total)
                 compose.waitUntil(10_000) {
-                    compose.onAllNodesWithText(s(title)).fetchSemanticsNodes().isNotEmpty()
+                    compose.onAllNodesWithText(marker).fetchSemanticsNodes().isNotEmpty()
                 }
-                compose.onNodeWithText(s(title)).assertIsDisplayed()
-                Thread.sleep(1_200) // video frame of this page
-                compose.onNodeWithText(s(R.string.onboarding_not_now)).performClick()
+                compose.onNodeWithText(marker).assertIsDisplayed()
+                assertTrue(
+                    "title shown on step ${i + 1}",
+                    compose.onAllNodesWithText(s(title)).fetchSemanticsNodes().isNotEmpty(),
+                )
+                Thread.sleep(1_200) // video frame of this step
+                if (i < usageTitles.size) {
+                    // Usage steps have no permission and advance with Next.
+                    compose.onNodeWithText(s(R.string.onboarding_next)).performClick()
+                } else {
+                    // Permission steps decline with "Not now"; if the OS already grants the
+                    // permission the step offers Next/Done instead, which is also asserted.
+                    val notNow = compose.onAllNodesWithText(s(R.string.onboarding_not_now)).fetchSemanticsNodes()
+                    if (notNow.isNotEmpty()) {
+                        compose.onNodeWithText(s(R.string.onboarding_not_now)).performClick()
+                    } else {
+                        val label =
+                            if (i == titles.lastIndex) R.string.onboarding_done else R.string.onboarding_next
+                        compose.onNodeWithText(s(label)).performClick()
+                    }
+                }
             }
             compose.waitForIdle()
             assertTrue("DONE must persist after walking every page", ONBOARDING_DONE.getBoolean())

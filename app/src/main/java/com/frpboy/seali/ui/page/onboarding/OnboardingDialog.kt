@@ -15,11 +15,35 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Downloading
+import androidx.compose.material.icons.outlined.AddLink
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.BatteryChargingFull
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import android.os.PowerManager
+import android.os.Environment
 import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.SettingsSuggest
-import androidx.compose.material.icons.outlined.Subscriptions
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.Downloading
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,14 +62,60 @@ import androidx.compose.ui.unit.dp
 import com.frpboy.seali.BuildConfig
 import com.frpboy.seali.R
 
+private data class StepInfo(
+    val icon: ImageVector,
+    val title: Int,
+    val desc: Int,
+    val chips: List<Int> = emptyList(),
+)
+
+private fun info(page: OnboardingPage): StepInfo =
+    when (page) {
+        OnboardingPage.WELCOME -> StepInfo(Icons.Outlined.FileDownload, R.string.onboarding_welcome_title, R.string.onboarding_welcome_desc)
+        OnboardingPage.ADD_LINK -> StepInfo(Icons.Outlined.AddLink, R.string.onboarding_add_title, R.string.onboarding_add_desc, listOf(R.string.seali_add_link, R.string.seali_paste_link))
+        OnboardingPage.SHARE -> StepInfo(Icons.Outlined.Share, R.string.onboarding_share_title, R.string.onboarding_share_desc, listOf(R.string.share))
+        OnboardingPage.OPTIONS -> StepInfo(Icons.Outlined.Tune, R.string.onboarding_options_title, R.string.onboarding_options_desc, listOf(R.string.download_type, R.string.format_selection, R.string.additional_settings, R.string.download))
+        OnboardingPage.FOLDER -> StepInfo(Icons.Outlined.Folder, R.string.onboarding_folder_title, R.string.onboarding_folder_desc, listOf(R.string.download_directory))
+        OnboardingPage.QUEUE -> StepInfo(Icons.Outlined.Downloading, R.string.onboarding_queue_title, R.string.onboarding_queue_desc, listOf(R.string.all, R.string.status_downloading, R.string.queue_failed_or_canceled, R.string.status_completed))
+        OnboardingPage.FINISHED -> StepInfo(Icons.Outlined.CheckCircle, R.string.onboarding_finished_title, R.string.onboarding_finished_desc, listOf(R.string.status_completed, R.string.downloads_history))
+        OnboardingPage.SETTINGS -> StepInfo(Icons.Outlined.Settings, R.string.onboarding_settings_title, R.string.onboarding_settings_desc, listOf(R.string.settings, R.string.replay_app_tour))
+        OnboardingPage.NOTIFICATIONS -> StepInfo(Icons.Outlined.Notifications, R.string.onboarding_notifications_title, R.string.onboarding_notifications_desc)
+        OnboardingPage.BATTERY -> StepInfo(Icons.Outlined.BatteryChargingFull, R.string.onboarding_battery_title, R.string.onboarding_battery_desc)
+        OnboardingPage.FILE_ACCESS -> StepInfo(Icons.Outlined.Storage, R.string.onboarding_files_title, R.string.onboarding_files_desc)
+        OnboardingPage.INSTALL_UPDATES -> StepInfo(Icons.Outlined.SystemUpdate, R.string.onboarding_updates_title, R.string.onboarding_updates_desc)
+    }
+
+/** Whether the permission behind a step is already granted, read from the OS (null = no check applies). */
+private fun alreadyGranted(context: android.content.Context, page: OnboardingPage): Boolean =
+    try {
+        when (page) {
+            OnboardingPage.BATTERY ->
+                (context.getSystemService(android.content.Context.POWER_SERVICE) as PowerManager)
+                    .isIgnoringBatteryOptimizations(context.packageName)
+            OnboardingPage.FILE_ACCESS ->
+                Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()
+            OnboardingPage.INSTALL_UPDATES ->
+                Build.VERSION.SDK_INT >= 26 && context.packageManager.canRequestPackageInstalls()
+            OnboardingPage.NOTIFICATIONS ->
+                Build.VERSION.SDK_INT < 33 ||
+                    context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+                        android.content.pm.PackageManager.PERMISSION_GRANTED
+            else -> false
+        }
+    } catch (e: Exception) {
+        false
+    }
+
 /**
- * First-launch tour: feature guide, then one rationale page per optional permission
- * the flavor and Android version actually use. Every system prompt or settings screen
- * is reached only after its rationale page; declining any page never blocks the app.
+ * First-launch tour as a full-screen pager: usage steps first (add or share a link, options,
+ * folder, queue, finished, settings), then one permission per step. Each permission step
+ * states what it is for, reads the current OS state, and reaches a system prompt or
+ * settings screen only from its own button. Declining any step never blocks the app.
  * [onFinished] reports how the showing ended (see OnboardingResult).
  */
 @Composable
 fun OnboardingDialog(onFinished: (OnboardingResult) -> Unit) {
+    val context = LocalContext.current
     val pages =
         onboardingPages(
             sdkInt = Build.VERSION.SDK_INT,
@@ -59,70 +129,104 @@ fun OnboardingDialog(onFinished: (OnboardingResult) -> Unit) {
         launchFailed = false
         if (isLast) onFinished(OnboardingResult.DONE) else pageIndex += 1
     }
-    // Back = INTERRUPTED at any page (state-honest: neither a decline nor a
-    // completion). Outside-tap dismissal is disabled so there is no ambiguous exit.
-    AlertDialog(
+    val granted = page.isPermissionStep && alreadyGranted(context, page)
+    val step = info(page)
+    // Back = INTERRUPTED (state-honest: neither a decline nor a completion). Outside tap is off.
+    Dialog(
         onDismissRequest = { onFinished(OnboardingResult.INTERRUPTED) },
         properties =
-            androidx.compose.ui.window.DialogProperties(
+            DialogProperties(
                 dismissOnBackPress = true,
                 dismissOnClickOutside = false,
+                usePlatformDefaultWidth = false,
             ),
-        title = {
-            Text(
-                stringResource(
-                    when (page) {
-                        OnboardingPage.WELCOME -> R.string.onboarding_welcome_title
-                        OnboardingPage.NOTIFICATIONS -> R.string.onboarding_notifications_title
-                        OnboardingPage.BATTERY -> R.string.onboarding_battery_title
-                        OnboardingPage.STORAGE_AND_INSTALL -> R.string.onboarding_storage_title
-                    }
+    ) {
+        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+            Column(
+                modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),
+            ) {
+                Text(
+                    stringResource(R.string.onboarding_step_of, pageIndex + 1, pages.size),
+                    style = MaterialTheme.typography.labelLarge,
                 )
-            )
-        },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                when (page) {
-                    OnboardingPage.WELCOME -> WelcomeContent()
-                    OnboardingPage.NOTIFICATIONS -> Text(stringResource(R.string.onboarding_notifications_desc))
-                    OnboardingPage.BATTERY -> Text(stringResource(R.string.onboarding_battery_desc))
-                    OnboardingPage.STORAGE_AND_INSTALL -> Text(stringResource(R.string.onboarding_storage_desc))
+                LinearProgressIndicator(
+                    progress = { (pageIndex + 1).toFloat() / pages.size },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                )
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Icon(modifier = Modifier.size(72.dp), imageVector = step.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(Modifier.height(24.dp))
+                    Text(stringResource(step.title), style = MaterialTheme.typography.headlineSmall)
+                    Spacer(Modifier.height(12.dp))
+                    Text(stringResource(step.desc), style = MaterialTheme.typography.bodyLarge)
+                    if (step.chips.isNotEmpty()) {
+                        Spacer(Modifier.height(20.dp))
+                        // Labels reuse the app's own strings so the tour names what the screen shows.
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            step.chips.forEach { FilterChip(selected = false, onClick = {}, label = { Text(stringResource(it)) }) }
+                        }
+                    }
+                    if (granted) {
+                        Text(
+                            modifier = Modifier.padding(top = 16.dp),
+                            text =
+                                stringResource(
+                                    if (page == OnboardingPage.BATTERY) R.string.onboarding_battery_already
+                                    else R.string.onboarding_permission_already
+                                ),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                    }
+                    if (launchFailed) {
+                        Text(
+                            modifier = Modifier.padding(top = 12.dp),
+                            text = stringResource(R.string.onboarding_settings_launch_failed),
+                        )
+                    }
                 }
-                if (launchFailed) {
-                    Text(
-                        modifier = Modifier.padding(top = 12.dp),
-                        text = stringResource(R.string.onboarding_settings_launch_failed),
-                    )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    when {
+                        page == OnboardingPage.WELCOME ->
+                            // The only explicit decline in the tour.
+                            TextButton(onClick = { onFinished(OnboardingResult.SKIPPED) }) {
+                                Text(stringResource(R.string.onboarding_skip))
+                            }
+                        page.isPermissionStep && !granted ->
+                            TextButton(onClick = advance) { Text(stringResource(R.string.onboarding_not_now)) }
+                        else ->
+                            TextButton(onClick = { launchFailed = false; pageIndex -= 1 }) {
+                                Text(stringResource(R.string.onboarding_back))
+                            }
+                    }
+                    PageAction(page, granted = granted, isLast = isLast, advance = advance, onLaunchFailed = { launchFailed = true })
                 }
             }
-        },
-        confirmButton = {
-            PageAction(
-                page,
-                advance = advance,
-                onLaunchFailed = { launchFailed = true },
-            )
-        },
-        dismissButton = {
-            if (page == OnboardingPage.WELCOME) {
-                // The only explicit decline in the tour.
-                TextButton(onClick = { onFinished(OnboardingResult.SKIPPED) }) {
-                    Text(stringResource(R.string.onboarding_skip))
-                }
-            } else {
-                TextButton(onClick = advance) { Text(stringResource(R.string.onboarding_not_now)) }
-            }
-        },
-    )
+        }
+    }
 }
 
-/** The confirm action of each page: a permission prompt or settings link where the
- * page has one, otherwise plain navigation. The system prompt always comes after the
- * rationale, never before it. A settings screen that fails to open does not advance
- * silently: a generic settings fallback is tried, then [onLaunchFailed] shows an
- * inline message and the user stays on the page. */
+/** The primary action of each step: plain navigation for usage steps and for permissions that are
+ * already granted, otherwise the permission prompt or settings link. A settings screen that fails
+ * to open does not advance silently: a generic settings fallback is tried, then [onLaunchFailed]
+ * shows an inline message and the user stays on the step. */
 @Composable
-private fun PageAction(page: OnboardingPage, advance: () -> Unit, onLaunchFailed: () -> Unit) {
+private fun PageAction(
+    page: OnboardingPage,
+    granted: Boolean,
+    isLast: Boolean,
+    advance: () -> Unit,
+    onLaunchFailed: () -> Unit,
+) {
     val context = LocalContext.current
     fun fallbackSettings() {
         try {
@@ -144,84 +248,38 @@ private fun PageAction(page: OnboardingPage, advance: () -> Unit, onLaunchFailed
             fallbackSettings()
         }
     }
+    val pkg = Uri.parse("package:" + context.packageName)
+    val plainLabel = if (isLast) R.string.onboarding_done else R.string.onboarding_next
+    if (!page.isPermissionStep || granted) {
+        Button(onClick = advance) { Text(stringResource(plainLabel)) }
+        return
+    }
     when (page) {
-        OnboardingPage.WELCOME ->
-            TextButton(onClick = advance) { Text(stringResource(R.string.onboarding_next)) }
         OnboardingPage.NOTIFICATIONS -> {
             val launcher =
-                rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-                    advance()
-                }
-            TextButton(
-                onClick = {
-                    if (Build.VERSION.SDK_INT >= 33) {
-                        launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                    } else {
-                        advance()
-                    }
-                }
-            ) {
+                rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { advance() }
+            Button(onClick = { launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }) {
                 Text(stringResource(R.string.onboarding_allow_notifications))
             }
         }
         OnboardingPage.BATTERY ->
-            TextButton(
-                onClick = {
-                    launchSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                }
-            ) {
+            Button(onClick = { launchSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }) {
                 Text(stringResource(R.string.open_settings))
             }
-        OnboardingPage.STORAGE_AND_INSTALL ->
-            Column {
-                if (Build.VERSION.SDK_INT >= 30) {
-                    TextButton(
-                        onClick = {
-                            launchSettings(
-                                Intent(
-                                    Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                                    Uri.parse("package:" + context.packageName),
-                                )
-                            )
-                        }
-                    ) {
-                        Text(stringResource(R.string.onboarding_allow_files))
-                    }
+        OnboardingPage.FILE_ACCESS ->
+            Button(
+                onClick = {
+                    launchSettings(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, pkg))
                 }
-                TextButton(
-                    onClick = {
-                        launchSettings(
-                            Intent(
-                                Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-                                Uri.parse("package:" + context.packageName),
-                            )
-                        )
-                    }
-                ) {
-                    Text(stringResource(R.string.onboarding_allow_updates))
-                }
+            ) {
+                Text(stringResource(R.string.onboarding_allow_files))
             }
-    }
-}
-
-@Composable
-private fun WelcomeContent() {
-    Column {
-        IconDescription(Icons.Outlined.ContentPaste, stringResource(R.string.paste_desc))
-        IconDescription(Icons.Outlined.FileDownload, stringResource(R.string.download_desc))
-        IconDescription(Icons.Outlined.Subscriptions, stringResource(R.string.download_history_desc))
-        IconDescription(Icons.Outlined.Downloading, stringResource(R.string.battery_settings_desc))
-        IconDescription(Icons.Outlined.SettingsSuggest, stringResource(R.string.check_download_settings_desc))
-    }
-}
-
-@Composable
-private fun IconDescription(icon: ImageVector, description: String) {
-    Row(
-        modifier = Modifier.padding(top = 12.dp, bottom = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(modifier = Modifier.size(24.dp), imageVector = icon, contentDescription = null)
-        Text(modifier = Modifier.padding(start = 12.dp), text = description)
+        OnboardingPage.INSTALL_UPDATES ->
+            Button(
+                onClick = { launchSettings(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, pkg)) }
+            ) {
+                Text(stringResource(R.string.onboarding_allow_updates))
+            }
+        else -> Button(onClick = advance) { Text(stringResource(plainLabel)) }
     }
 }

@@ -148,37 +148,65 @@ class OnboardingEligibilityTest {
         )
     }
 
-    @Test
-    fun `play flavor on API 28 shows welcome and battery only`() {
-        assertEquals(
-            listOf(OnboardingPage.WELCOME, OnboardingPage.BATTERY),
-            onboardingPages(sdkInt = 28, isGenericFlavor = false),
+    private val usage =
+        listOf(
+            OnboardingPage.WELCOME,
+            OnboardingPage.ADD_LINK,
+            OnboardingPage.SHARE,
+            OnboardingPage.OPTIONS,
+            OnboardingPage.FOLDER,
+            OnboardingPage.QUEUE,
+            OnboardingPage.FINISHED,
+            OnboardingPage.SETTINGS,
         )
+
+    @Test
+    fun `play flavor on API 28 shows usage tour then battery only`() {
+        assertEquals(usage + OnboardingPage.BATTERY, onboardingPages(sdkInt = 28, isGenericFlavor = false))
     }
 
     @Test
-    fun `play flavor on API 33 adds notifications but never storage`() {
+    fun `play flavor on API 33 adds notifications but never file access or installs`() {
         assertEquals(
-            listOf(OnboardingPage.WELCOME, OnboardingPage.NOTIFICATIONS, OnboardingPage.BATTERY),
+            usage + listOf(OnboardingPage.NOTIFICATIONS, OnboardingPage.BATTERY),
             onboardingPages(sdkInt = 33, isGenericFlavor = false),
         )
-        assertFalse(onboardingPages(34, false).contains(OnboardingPage.STORAGE_AND_INSTALL))
+        val play = onboardingPages(34, false)
+        assertFalse(play.contains(OnboardingPage.FILE_ACCESS))
+        assertFalse(play.contains(OnboardingPage.INSTALL_UPDATES))
     }
 
     @Test
-    fun `generic flavor adds storage page last`() {
+    fun `generic flavor gives file access and installing updates their own steps`() {
         assertEquals(
-            listOf(
-                OnboardingPage.WELCOME,
-                OnboardingPage.NOTIFICATIONS,
-                OnboardingPage.BATTERY,
-                OnboardingPage.STORAGE_AND_INSTALL,
-            ),
+            usage +
+                listOf(
+                    OnboardingPage.NOTIFICATIONS,
+                    OnboardingPage.BATTERY,
+                    OnboardingPage.FILE_ACCESS,
+                    OnboardingPage.INSTALL_UPDATES,
+                ),
             onboardingPages(sdkInt = 34, isGenericFlavor = true),
         )
+        // All-files access does not exist before API 30; installing updates still does.
         assertEquals(
-            listOf(OnboardingPage.WELCOME, OnboardingPage.BATTERY, OnboardingPage.STORAGE_AND_INSTALL),
+            usage + listOf(OnboardingPage.BATTERY, OnboardingPage.INSTALL_UPDATES),
             onboardingPages(sdkInt = 28, isGenericFlavor = true),
+        )
+    }
+
+    @Test
+    fun `only the permission steps are marked as permission steps`() {
+        val perms =
+            OnboardingPage.entries.filter { it.isPermissionStep }
+        assertEquals(
+            listOf(
+                OnboardingPage.NOTIFICATIONS,
+                OnboardingPage.BATTERY,
+                OnboardingPage.FILE_ACCESS,
+                OnboardingPage.INSTALL_UPDATES,
+            ),
+            perms,
         )
     }
 }

@@ -15,7 +15,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Navigation and dismissal smoke tests for the first-launch tour dialog. Page
+ * Navigation and dismissal smoke tests for the first-launch tour. Page
  * SELECTION (which pages exist per API level and flavor) is JVM-covered in
  * OnboardingEligibilityTest; permission prompts and settings intents are not exercised
  * here (their buttons open real system UI). "Not now" is used to advance past those
@@ -64,14 +64,23 @@ class OnboardingDialogUiTest {
         var finished: OnboardingResult? = null
         compose.setContent { MaterialTheme { OnboardingDialog(onFinished = { finished = it }) } }
         compose.onNodeWithText(s(R.string.onboarding_welcome_title)).assertIsDisplayed()
-        compose.onNodeWithText(s(R.string.onboarding_next)).assertIsDisplayed().performClick()
-        // Remaining pages: advance with "Not now" (never the settings-opening buttons).
-        repeat(3) {
+        // Advance every step without opening system UI: "Next" on usage steps, "Not now" on
+        // permission steps, "Next"/"Done" if the OS already grants a permission.
+        val total =
+            com.frpboy.seali.ui.page.onboarding
+                .onboardingPages(
+                    android.os.Build.VERSION.SDK_INT,
+                    BuildConfig.FLAVOR == com.frpboy.seali.ui.page.onboarding.GENERIC_FLAVOR,
+                )
+                .size
+        repeat(total) {
             compose.waitForIdle()
-            val notNow = compose.onAllNodesWithText(s(R.string.onboarding_not_now))
-            if (notNow.fetchSemanticsNodes().isNotEmpty()) {
-                notNow[0].performClick()
-            }
+            val labels = listOf(R.string.onboarding_not_now, R.string.onboarding_next, R.string.onboarding_done)
+            val node =
+                labels.firstNotNullOfOrNull { id ->
+                    compose.onAllNodesWithText(s(id)).takeIf { it.fetchSemanticsNodes().isNotEmpty() }
+                }
+            node!![0].performClick()
         }
         compose.waitForIdle()
         assertEquals(OnboardingResult.DONE, finished)
