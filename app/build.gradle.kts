@@ -121,10 +121,6 @@ tasks.configureEach {
 }
 
 android {
-    testOptions {
-        unitTests { isIncludeAndroidResources = providers.gradleProperty("SEALI_SENTRY_TEST_RECEIPT").isPresent }
-    }
-
     compileSdk = 36
 
     if (signingConfigured) {

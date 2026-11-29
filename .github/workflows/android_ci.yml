@@ -211,7 +211,7 @@ jobs:
           set +e
           ./gradlew -PfunctionalAlphaCandidate -PSEALI_SENTRY_TEST_RECEIPT=true testGenericDebugUnitTest --tests 'com.frpboy.seali.SentryReceiptRunTest' -i --console=plain > /tmp/receipt.log 2>&1
           rc=$?
-          grep -E "SENTRY_RECEIPT_RESULT|SentryReceiptRunTest|BUILD |What went wrong|error:|e: |FAILED|Exception" /tmp/receipt.log | cut -c1-300 | head -40
+          grep -E -A6 "SENTRY_RECEIPT_RESULT|SentryReceiptRunTest|BUILD |What went wrong|Execution failed" /tmp/receipt.log | cut -c1-300 | head -60
           exit $rc
 
       - name: Run buildSrc unit tests
