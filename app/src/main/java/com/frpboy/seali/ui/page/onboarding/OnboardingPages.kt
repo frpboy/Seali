@@ -57,3 +57,39 @@ fun onboardingPages(sdkInt: Int, isGenericFlavor: Boolean): List<OnboardingPage>
     if (isGenericFlavor && sdkInt >= 30) add(OnboardingPage.FILE_ACCESS)
     if (isGenericFlavor) add(OnboardingPage.INSTALL_UPDATES)
 }
+
+/** What the primary button of a step does. */
+enum class PrimaryAction {
+    /** Plain navigation: Next, or Done on the last step. */
+    NEXT,
+    /** Open the permission prompt or settings screen; the step stays put. */
+    REQUEST,
+}
+
+/** Honest status line shown under a permission step, never implying more than the OS reports. */
+enum class StepNote {
+    NONE,
+    ALREADY_ALLOWED,
+    /** The system prompt was answered and the permission is still not granted. */
+    NOT_ENABLED,
+}
+
+data class StepControls(val primary: PrimaryAction, val showNotNow: Boolean, val note: StepNote)
+
+/**
+ * Pure control state of a step, so the stay, refresh, granted and denied paths are JVM-tested.
+ * [granted] is the OS state read on every resume; [promptAnswered] means the system prompt for
+ * this step was shown and answered (only notifications use it, since Android stops re-prompting
+ * after repeated denials).
+ *
+ * Usage steps: Next only. Permission steps: granted -> Next with "already allowed"; answered
+ * but not granted -> Next with "not enabled" (no silent pass, no endless re-prompt); otherwise
+ * the request button plus an explicit Not now. Launching never advances the step by itself.
+ */
+fun stepControls(page: OnboardingPage, granted: Boolean, promptAnswered: Boolean): StepControls =
+    when {
+        !page.isPermissionStep -> StepControls(PrimaryAction.NEXT, false, StepNote.NONE)
+        granted -> StepControls(PrimaryAction.NEXT, false, StepNote.ALREADY_ALLOWED)
+        promptAnswered -> StepControls(PrimaryAction.NEXT, false, StepNote.NOT_ENABLED)
+        else -> StepControls(PrimaryAction.REQUEST, true, StepNote.NONE)
+    }

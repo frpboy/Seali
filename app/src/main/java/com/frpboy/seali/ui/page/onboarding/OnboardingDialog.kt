@@ -145,6 +145,9 @@ fun OnboardingDialog(onFinished: (OnboardingResult) -> Unit) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val granted = page.isPermissionStep && refreshTick >= 0 && alreadyGranted(context, page)
+    // Set once the notification prompt was answered on this step (survives rotation).
+    var promptAnswered by rememberSaveable(pageIndex) { mutableStateOf(false) }
+    val controls = stepControls(page, granted, promptAnswered)
     val step = info(page)
     // Back = INTERRUPTED (state-honest: neither a decline nor a completion). Outside tap is off.
     Dialog(
@@ -198,16 +201,24 @@ fun OnboardingDialog(onFinished: (OnboardingResult) -> Unit) {
                             }
                         }
                     }
-                    if (granted) {
-                        Text(
-                            modifier = Modifier.padding(top = 16.dp),
-                            text =
-                                stringResource(
-                                    if (page == OnboardingPage.BATTERY) R.string.onboarding_battery_already
-                                    else R.string.onboarding_permission_already
-                                ),
-                            style = MaterialTheme.typography.titleSmall,
-                        )
+                    when (controls.note) {
+                        StepNote.ALREADY_ALLOWED ->
+                            Text(
+                                modifier = Modifier.padding(top = 16.dp),
+                                text =
+                                    stringResource(
+                                        if (page == OnboardingPage.BATTERY) R.string.onboarding_battery_already
+                                        else R.string.onboarding_permission_already
+                                    ),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                        StepNote.NOT_ENABLED ->
+                            Text(
+                                modifier = Modifier.padding(top = 16.dp),
+                                text = stringResource(R.string.onboarding_not_enabled),
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                        StepNote.NONE -> {}
                     }
                     if (launchFailed) {
                         Text(
@@ -227,14 +238,14 @@ fun OnboardingDialog(onFinished: (OnboardingResult) -> Unit) {
                             TextButton(onClick = { onFinished(OnboardingResult.SKIPPED) }) {
                                 Text(stringResource(R.string.onboarding_skip))
                             }
-                        page.isPermissionStep && !granted ->
+                        controls.showNotNow ->
                             TextButton(onClick = advance) { Text(stringResource(R.string.onboarding_not_now)) }
                         else ->
                             TextButton(onClick = { launchFailed = false; pageIndex -= 1 }) {
                                 Text(stringResource(R.string.onboarding_back))
                             }
                     }
-                    PageAction(page, granted = granted, isLast = isLast, advance = advance, onLaunchFailed = { launchFailed = true })
+                    PageAction(page, controls = controls, isLast = isLast, advance = advance, onPromptAnswered = { promptAnswered = true }, onLaunchFailed = { launchFailed = true })
                 }
             }
         }
@@ -248,9 +259,10 @@ fun OnboardingDialog(onFinished: (OnboardingResult) -> Unit) {
 @Composable
 private fun PageAction(
     page: OnboardingPage,
-    granted: Boolean,
+    controls: StepControls,
     isLast: Boolean,
     advance: () -> Unit,
+    onPromptAnswered: () -> Unit,
     onLaunchFailed: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -276,14 +288,14 @@ private fun PageAction(
     }
     val pkg = Uri.parse("package:" + context.packageName)
     val plainLabel = if (isLast) R.string.onboarding_done else R.string.onboarding_next
-    if (!page.isPermissionStep || granted) {
+    if (controls.primary == PrimaryAction.NEXT) {
         Button(onClick = advance) { Text(stringResource(plainLabel)) }
         return
     }
     when (page) {
         OnboardingPage.NOTIFICATIONS -> {
             val launcher =
-                rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { advance() }
+                rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { onPromptAnswered() }
             Button(onClick = { launcher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }) {
                 Text(stringResource(R.string.onboarding_allow_notifications))
             }

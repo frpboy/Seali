@@ -100,6 +100,7 @@
     <string name="onboarding_battery_title">Keep downloads running</string>
     <string name="onboarding_battery_desc">Long downloads can be stopped when Android saves battery. Android will open its battery settings, which may be a list of apps. Find Seali and choose the option that lets it run without restrictions. The name differs by phone, for example Unrestricted or Don\'t optimize. Nothing changes unless you pick it.</string>
     <string name="onboarding_battery_already">Seali is already allowed to run in the background. Nothing to change here.</string>
+    <string name="onboarding_not_enabled">Not enabled. You can turn it on later in Android settings.</string>
     <string name="onboarding_permission_already">Already allowed.</string>
     <string name="onboarding_allow_files">Allow file access</string>
     <string name="onboarding_allow_updates">Allow installing updates</string>

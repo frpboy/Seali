@@ -1,6 +1,10 @@
 package com.frpboy.seali
 
 import com.frpboy.seali.ui.page.onboarding.OnboardingPage
+import com.frpboy.seali.ui.page.onboarding.PrimaryAction
+import com.frpboy.seali.ui.page.onboarding.StepControls
+import com.frpboy.seali.ui.page.onboarding.StepNote
+import com.frpboy.seali.ui.page.onboarding.stepControls
 import com.frpboy.seali.ui.page.onboarding.onboardingPages
 import com.frpboy.seali.util.OnboardingEligibility
 import org.junit.Assert.assertEquals
@@ -208,5 +212,55 @@ class OnboardingEligibilityTest {
             ),
             perms,
         )
+    }
+
+    @Test
+    fun `usage steps only offer Next and never a Not now`() {
+        usage.forEach {
+            assertEquals(
+                StepControls(PrimaryAction.NEXT, false, StepNote.NONE),
+                stepControls(it, granted = false, promptAnswered = false),
+            )
+        }
+    }
+
+    @Test
+    fun `ungranted permission step requests, stays, and offers an explicit Not now`() {
+        OnboardingPage.entries.filter { it.isPermissionStep }.forEach {
+            assertEquals(
+                StepControls(PrimaryAction.REQUEST, true, StepNote.NONE),
+                stepControls(it, granted = false, promptAnswered = false),
+            )
+        }
+    }
+
+    @Test
+    fun `returning from settings with the permission granted turns the step into Next`() {
+        val page = OnboardingPage.INSTALL_UPDATES
+        val before = stepControls(page, granted = false, promptAnswered = false)
+        val afterResume = stepControls(page, granted = true, promptAnswered = false)
+        assertEquals(PrimaryAction.REQUEST, before.primary)
+        assertEquals(StepControls(PrimaryAction.NEXT, false, StepNote.ALREADY_ALLOWED), afterResume)
+    }
+
+    @Test
+    fun `returning from settings still not granted keeps the request and Not now`() {
+        val page = OnboardingPage.BATTERY
+        assertEquals(
+            StepControls(PrimaryAction.REQUEST, true, StepNote.NONE),
+            stepControls(page, granted = false, promptAnswered = false),
+        )
+    }
+
+    @Test
+    fun `denied notification prompt says not enabled and never claims it is allowed`() {
+        val c = stepControls(OnboardingPage.NOTIFICATIONS, granted = false, promptAnswered = true)
+        assertEquals(StepControls(PrimaryAction.NEXT, false, StepNote.NOT_ENABLED), c)
+    }
+
+    @Test
+    fun `granted notification prompt is reported as allowed`() {
+        val c = stepControls(OnboardingPage.NOTIFICATIONS, granted = true, promptAnswered = true)
+        assertEquals(StepNote.ALREADY_ALLOWED, c.note)
     }
 }
