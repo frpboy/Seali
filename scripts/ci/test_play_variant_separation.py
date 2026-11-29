@@ -39,7 +39,7 @@ class PlayVariantSeparationTests(unittest.TestCase):
         self.assertIn(f'applicationId = "{PLAY_PACKAGE}"', block)
 
     def test_sentry_dsn_wired_only_into_github_channel_flavors(self):
-        # Owner decision 2026-11-29: the K4NN4N/seali DSN (a public client
+        # Owner decision 2026-11-15 ("Enable for all"): the K4NN4N/seali DSN (a public client
         # key) ships in the GitHub-channel builds only. The Play build stays
         # blank: its Data Safety declaration states no data is collected and
         # qualify_play_aab.py requires Sentry disabled in the Play bundle.
@@ -57,6 +57,14 @@ class PlayVariantSeparationTests(unittest.TestCase):
             'buildConfigField("String", "SEALI_SENTRY_DSN", "\\"\\"")', play)
         self.assertNotIn('sealiSentryDsn', play)
         self.assertNotIn('SEALI_SENTRY_DSN', flavor_block(self.gradle, 'fdroid'))
+
+    def test_debug_builds_report_only_as_deliberate_test_receipt(self):
+        # The test-receipt flag is one default-config field, off unless the
+        # gradle property is exactly "true"; no flavor sets it.
+        self.assertEqual(
+            self.gradle.count('"boolean",\n            "SEALI_SENTRY_TEST_RECEIPT"'), 1)
+        for flavor in ('generic', 'githubPreview', 'play', 'fdroid'):
+            self.assertNotIn('SEALI_SENTRY_TEST_RECEIPT', flavor_block(self.gradle, flavor))
 
     def test_github_packages_unchanged(self):
         self.assertIn(f'applicationId = "{GITHUB_PACKAGE}"', self.gradle)

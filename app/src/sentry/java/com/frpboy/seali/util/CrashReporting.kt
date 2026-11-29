@@ -60,7 +60,7 @@ object CrashReporting {
 
     fun init(context: Context) {
         val dsn = BuildConfig.SEALI_SENTRY_DSN
-        if (dsn.isBlank()) return
+        if (!reportingAllowed(dsn, BuildConfig.DEBUG, BuildConfig.SEALI_SENTRY_TEST_RECEIPT)) return
         SentryAndroid.init(context) { options ->
             options.dsn = dsn
             options.isDebug = false
@@ -104,10 +104,22 @@ object CrashReporting {
         out.exceptions = listOf(SentryException().apply { type = "AppError" })
         out.release = BuildConfig.VERSION_NAME + "+" + BuildConfig.VERSION_CODE
         out.dist = BuildConfig.VERSION_CODE.toString()
-        out.environment = "production"
+        out.environment = environmentFor(BuildConfig.DEBUG)
         return out
     }
 }
+
+/**
+ * Reporting gate. A blank DSN never reports. A debug build (CI builds, the
+ * side-by-side Seali Test identity, local builds) reports only when the build
+ * was made with -PSEALI_SENTRY_TEST_RECEIPT=true, a deliberate test-receipt
+ * build; a release build reports whenever its flavor carries a DSN.
+ */
+internal fun reportingAllowed(dsn: String, debug: Boolean, testReceipt: Boolean): Boolean =
+    dsn.isNotBlank() && (!debug || testReceipt)
+
+/** Debug and test-receipt events never land in the production environment. */
+internal fun environmentFor(debug: Boolean): String = if (debug) "test" else "production"
 
 /** Base-SDK privacy defaults, separated so unit tests can run them on the JVM. */
 internal fun SentryOptions.applyPrivacyDefaults() {
