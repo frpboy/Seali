@@ -65,6 +65,23 @@ if (hasAnyPlaySigningValue && !playSigningConfigured) {
     )
 }
 
+// Crash reporting (owner decision 2026-11-29): the owner's Sentry project is
+// K4NN4N/seali (Android). Its DSN is a public client key, not a secret. It is
+// wired ONLY into the GitHub-channel flavors (generic, githubPreview) in
+// productFlavors below. The defaultConfig value stays blank, fdroid inherits
+// the blank (it ships a no-op CrashReporting with no Sentry SDK), and the
+// play flavor hard-overrides to blank: the Play build must never report,
+// because the Play Data Safety declaration states no data is collected and
+// scripts/release-qualification/qualify_play_aab.py requires Sentry to stay
+// disabled in the Play bundle. -PSEALI_SENTRY_DSN overrides the
+// GitHub-channel value only; it can never reach the Play flavor.
+val sealiSentryDsn: String =
+    providers.gradleProperty("SEALI_SENTRY_DSN")
+        .orElse(
+            "https://c909c219e99084d3bef23f015fd344db@o4510460282601472.ingest.us.sentry.io/4512436382597120"
+        )
+        .get()
+
 // Alpha7 ships only the reviewed source-built ARM64 payload set. Source compilation
 // and unit tests are payload-free; APK packaging verifies staged input custody.
 val splitApks = project.hasProperty("splitApks")
@@ -133,9 +150,10 @@ android {
     buildFeatures { buildConfig = true }
 
     defaultConfig {
-        // Public Sentry DSN (client key, not a secret). Empty disables reporting.
-        val sentryDsn: String = providers.gradleProperty("SEALI_SENTRY_DSN").orElse("").get()
-        buildConfigField("String", "SEALI_SENTRY_DSN", "\"$sentryDsn\"")
+        // Blank by default; the GitHub-channel flavors opt in to the owner's
+        // Sentry DSN (see sealiSentryDsn above). Empty disables reporting in
+        // CrashReporting.init.
+        buildConfigField("String", "SEALI_SENTRY_DSN", "\"\"")
         applicationId = "com.frpboy.seali"
         minSdk = 26
         targetSdk = 36
@@ -206,6 +224,7 @@ android {
         create("generic") {
             dimension = "publishChannel"
             isDefault = true
+            buildConfigField("String", "SEALI_SENTRY_DSN", "\"$sealiSentryDsn\"")
             if (signingConfigured) {
                 signingConfig = signingConfigs.getByName("githubPublish")
             }
@@ -214,6 +233,7 @@ android {
         create("githubPreview") {
             dimension = "publishChannel"
             applicationIdSuffix = ".preview"
+            buildConfigField("String", "SEALI_SENTRY_DSN", "\"$sealiSentryDsn\"")
             resValue("string", "app_name", "Seali Preview")
             if (signingConfigured) {
                 signingConfig = signingConfigs.getByName("githubPublish")
@@ -236,6 +256,9 @@ android {
             // permission. Signed only with the dedicated Play upload key;
             // the GitHub release key is never applied to this flavor.
             applicationId = "com.frpboy.seali.google"
+            // Play never reports: blank DSN, hard-overridden here so no
+            // gradle property or CI env can enable Sentry in this flavor.
+            buildConfigField("String", "SEALI_SENTRY_DSN", "\"\"")
             if (playSigningConfigured) {
                 signingConfig = signingConfigs.getByName("playPublish")
             }
