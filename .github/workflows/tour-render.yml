@@ -110,7 +110,7 @@ jobs:
           PYEOF
           n=$(find app/build/render -name '*.png' | wc -l)
           echo "rendered PNGs: $n"
-          test "$n" -eq 31
+          test "$n" -eq 32
           cat app/build/render/capture-methods.txt
           echo "capture method counts: compose=$(grep -c compose-captureToImage app/build/render/capture-methods.txt) viewdraw=$(grep -c direct-view-draw app/build/render/capture-methods.txt)"
           (cd app/build/render && sha256sum *.png capture-methods.txt | sort -k2 > index.sha256)
