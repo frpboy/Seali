@@ -123,9 +123,9 @@
     <string name="onboarding_settings_title">Settings and this tour</string>
     <string name="onboarding_settings_desc">Settings has General, download folder and format options. Settings, then Replay app tour, shows this tour again.</string>
     <string name="onboarding_files_title">File access</string>
-    <string name="onboarding_files_desc">Seali can save to a folder outside its own storage if you allow access to all files. This is optional. Android shows its own settings screen next.</string>
+    <string name="onboarding_files_desc">Seali saves to your Download and Documents folders without this. On Android 11 and newer, saving to any other folder needs access to all files. This is optional. Android shows its own settings screen next.</string>
     <string name="onboarding_updates_title">Installing updates</string>
-    <string name="onboarding_updates_desc">To install a downloaded engine or app update, Android needs your permission for Seali to install apps. This is separate from file access and optional. Android shows its own settings screen next.</string>
+    <string name="onboarding_updates_desc">Seali can download an app update, but Android asks for your permission before Seali can install it. This is optional and separate from file access. Updates to the downloader engine do not need it. Android shows its own settings screen next.</string>
     <string name="replay_app_tour">Replay app tour</string>
     <string name="replay_app_tour_desc">Show the first-launch guide and permission steps again</string>
     <string name="onboarding_settings_launch_failed">Could not open system settings. You can change this later in the app\'s settings.</string>
