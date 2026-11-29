@@ -1,9 +1,11 @@
 package com.frpboy.seali
 
+import com.frpboy.seali.ui.page.onboarding.BatteryRoute
 import com.frpboy.seali.ui.page.onboarding.OnboardingPage
 import com.frpboy.seali.ui.page.onboarding.PrimaryAction
 import com.frpboy.seali.ui.page.onboarding.StepControls
 import com.frpboy.seali.ui.page.onboarding.StepNote
+import com.frpboy.seali.ui.page.onboarding.batteryRouteFor
 import com.frpboy.seali.ui.page.onboarding.stepControls
 import com.frpboy.seali.ui.page.onboarding.onboardingPages
 import com.frpboy.seali.util.OnboardingEligibility
@@ -262,5 +264,11 @@ class OnboardingEligibilityTest {
     fun `granted notification prompt is reported as allowed`() {
         val c = stepControls(OnboardingPage.NOTIFICATIONS, granted = true, promptAnswered = true)
         assertEquals(StepNote.ALREADY_ALLOWED, c.note)
+    }
+
+    @Test
+    fun `battery step uses the per-app question only when the build declares it`() {
+        assertEquals(BatteryRoute.DIRECT_REQUEST, batteryRouteFor(declaresDirectRequest = true))
+        assertEquals(BatteryRoute.SETTINGS_LIST, batteryRouteFor(declaresDirectRequest = false))
     }
 }

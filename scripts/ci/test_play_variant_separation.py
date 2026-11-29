@@ -109,6 +109,21 @@ class PlayVariantSeparationTests(unittest.TestCase):
             if overlay.exists():
                 self.assertNotIn(perm, names(overlay, 'remove'), flavor)
 
+    def test_battery_exemption_request_is_generic_only(self):
+        perm = 'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'
+
+        def names(path, node=None):
+            root = ET.fromstring(path.read_text())
+            return {
+                el.attrib.get(ANDROID_NS + 'name')
+                for el in root.findall('uses-permission')
+                if node is None or el.attrib.get(TOOLS_NS + 'node') == node
+            }
+
+        self.assertNotIn(perm, names(MAIN_MANIFEST))
+        self.assertIn(perm, names(PLAY_MANIFEST, 'remove'))
+        self.assertIn(perm, names(ROOT / 'app/src/generic/AndroidManifest.xml'))
+
     def test_sideload_updater_is_flavor_gated_not_package_gated(self):
         text = APP_UPDATER.read_text()
         self.assertNotIn('APPLICATION_ID == "com.frpboy.seali"', text)

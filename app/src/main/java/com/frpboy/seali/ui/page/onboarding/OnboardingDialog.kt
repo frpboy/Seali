@@ -92,6 +92,18 @@ private fun info(page: OnboardingPage): StepInfo =
         OnboardingPage.INSTALL_UPDATES -> StepInfo(Icons.Outlined.SystemUpdate, R.string.onboarding_updates_title, R.string.onboarding_updates_desc)
     }
 
+/** True when this build's own manifest declares the per-app battery exemption request. */
+@Suppress("DEPRECATION")
+private fun declaresBatteryRequest(context: android.content.Context): Boolean =
+    try {
+        context.packageManager
+            .getPackageInfo(context.packageName, android.content.pm.PackageManager.GET_PERMISSIONS)
+            .requestedPermissions
+            ?.contains(android.Manifest.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS) == true
+    } catch (e: Exception) {
+        false
+    }
+
 /** Whether the permission behind a step is already granted, read from the OS (null = no check applies). */
 private fun alreadyGranted(context: android.content.Context, page: OnboardingPage): Boolean =
     try {
@@ -341,7 +353,25 @@ internal fun PageAction(
             }
         }
         OnboardingPage.BATTERY ->
-            Button(onClick = { launchSettings(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)) }) {
+            Button(
+                onClick = {
+                    val list = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                    if (batteryRouteFor(declaresBatteryRequest(context)) == BatteryRoute.DIRECT_REQUEST) {
+                        // Per-app system question. On return the lifecycle observer re-reads the
+                        // real state; if not exempt, the same button is offered again and the
+                        // fallback below opens the full list instead of repeating the question.
+                        try {
+                            context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg))
+                        } catch (e: ActivityNotFoundException) {
+                            launchSettings(list)
+                        } catch (e: SecurityException) {
+                            launchSettings(list)
+                        }
+                    } else {
+                        launchSettings(list)
+                    }
+                }
+            ) {
                 Text(stringResource(R.string.open_settings))
             }
         OnboardingPage.FILE_ACCESS ->

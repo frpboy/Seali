@@ -13,4 +13,9 @@
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:node="remove" />
 
+    <!-- Play policy restricts direct battery-optimization exemption requests. -->
+    <uses-permission
+        android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"
+        tools:node="remove" />
+
 </manifest>

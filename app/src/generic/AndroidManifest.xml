@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Sideloaded generic builds can ask the user, per app, to let long downloads run in the
+         background. Not in main: Google Play policy restricts this permission, so the play
+         flavor removes it (see src/play) and uses the system battery list instead. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+</manifest>
