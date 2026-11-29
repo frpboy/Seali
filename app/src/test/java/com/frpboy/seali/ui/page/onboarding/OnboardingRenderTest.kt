@@ -99,6 +99,36 @@ class OnboardingRenderTest {
         add(Shot("queue-largetext-light", OnboardingPage.QUEUE, fontScale = 1.6f))
     }
 
+
+    /** Compose capture first; if Robolectric's redraw wait times out, draw the real view tree directly. */
+    private fun snapshot(name: String): android.graphics.Bitmap {
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        try {
+            return rule.onRoot().captureToImage().asAndroidBitmap()
+        } catch (e: Throwable) {
+            println("captureToImage failed for $name (${e.javaClass.simpleName}); drawing the view tree directly")
+        }
+        val view = rule.activity.window.decorView
+        val w = view.width.takeIf { it > 0 } ?: 1080
+        val h = view.height.takeIf { it > 0 } ?: 2340
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(bmp))
+        return bmp
+    }
+
+    private fun distinctColors(bmp: android.graphics.Bitmap): Int {
+        val seen = HashSet<Int>()
+        val stepX = maxOf(1, bmp.width / 60)
+        val stepY = maxOf(1, bmp.height / 120)
+        var y = 0
+        while (y < bmp.height) {
+            var x = 0
+            while (x < bmp.width) { seen.add(bmp.getPixel(x, y)); x += stepX }
+            y += stepY
+        }
+        return seen.size
+    }
+
     @Test
     fun renderEveryStepAndState() {
         assumeTrue("render lane only", System.getenv("SEALI_RENDER") != null)
@@ -162,8 +192,10 @@ class OnboardingRenderTest {
                 rule.onNodeWithText(activity.getString(R.string.onboarding_not_enabled)).assertIsDisplayed()
             }
             val file = File(outDir, "%02d-%s.png".format(i + 1, s.name))
+            val bitmap = snapshot(s.name)
+            assertTrue("render of ${s.name} is blank", distinctColors(bitmap) >= 4)
             FileOutputStream(file).use { out ->
-                val ok = rule.onRoot().captureToImage().asAndroidBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+                val ok = bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
                 assertTrue("PNG encode failed for ${s.name}", ok)
             }
             assertTrue("empty render for ${s.name}", file.length() > 2000)
