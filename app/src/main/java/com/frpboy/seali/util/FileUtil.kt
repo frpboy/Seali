@@ -1,5 +1,6 @@
 package com.frpboy.seali.util
 
+import com.frpboy.seali.BuildConfig
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -206,7 +207,10 @@ object FileUtil {
     fun Context.getInternalTempDir() = File(filesDir, "tmp")
 
     internal fun getExternalDownloadDirectory() =
-        File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "Seali")
+        File(
+                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                BuildConfig.SEALI_STORAGE_FOLDER,
+            )
             .also { it.mkdir() }
 
     // Pre-rename default download folder ("Seal"). Only used to recognize locations set up by
@@ -228,9 +232,16 @@ object FileUtil {
         return if (!current.isDirectory && legacy.isDirectory) legacy else current
     }
 
-    internal fun getExternalPrivateDownloadDirectory() =
-        selectPrivateDownloadDirectory(
-            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+    // Pure and JVM-testable. The private test identity (folder "Seali-Test") gets its own hidden
+    // folder and never adopts the pre-rename ".Seal" folder, so it cannot touch another install's
+    // files. The default folder name "Seali" keeps the existing behaviour unchanged.
+    internal fun privateDownloadDirectoryFor(base: File, folder: String): File =
+        if (folder == "Seali") selectPrivateDownloadDirectory(base) else File(base, ".$folder")
+
+    internal fun getExternalPrivateDownloadDirectory(): File =
+        privateDownloadDirectoryFor(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            BuildConfig.SEALI_STORAGE_FOLDER,
         )
 
     fun File.createEmptyFile(fileName: String): Result<File> =

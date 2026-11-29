@@ -142,6 +142,7 @@ android {
         // Public Sentry DSN (client key, not a secret). Empty disables reporting.
         val sentryDsn: String = providers.gradleProperty("SEALI_SENTRY_DSN").orElse("").get()
         buildConfigField("String", "SEALI_SENTRY_DSN", "\"$sentryDsn\"")
+        buildConfigField("String", "SEALI_STORAGE_FOLDER", "\"Seali\"")
         applicationId = "com.frpboy.seali"
         minSdk = 26
         targetSdk = 36
@@ -215,6 +216,8 @@ android {
             if (providers.gradleProperty("sealiTestIdentity").orNull == "true") {
                 applicationIdSuffix = ".debug.test"
                 resValue("string", "app_name", "Seali Test")
+                // Own download/temp/private folders so this identity never shares Download/Seali.
+                buildConfigField("String", "SEALI_STORAGE_FOLDER", "\"Seali-Test\"")
             }
         }
     }

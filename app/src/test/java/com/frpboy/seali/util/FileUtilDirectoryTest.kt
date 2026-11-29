@@ -126,4 +126,19 @@ class FileUtilDirectoryTest {
             FileUtil.isLegacySealCommandDirectory("", "/storage/emulated/0/Download/Seal")
         )
     }
+
+    @Test
+    fun privateDir_testIdentity_ignoresLegacyAndDefaultFolders() {
+        val base = newTempDir("testidentity")
+        File(base, ".Seal").apply { mkdirs() }
+        File(base, ".Seali").apply { mkdirs() }
+        assertEquals(File(base, ".Seali-Test"), FileUtil.privateDownloadDirectoryFor(base, "Seali-Test"))
+    }
+
+    @Test
+    fun privateDir_defaultFolder_keepsExistingSelection() {
+        val base = newTempDir("defaultfolder")
+        val legacy = File(base, ".Seal").apply { mkdirs() }
+        assertEquals(legacy, FileUtil.privateDownloadDirectoryFor(base, "Seali"))
+    }
 }
