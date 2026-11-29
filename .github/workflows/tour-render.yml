@@ -8,7 +8,7 @@ name: Tour render (JVM, not device)
 
 on:
   push:
-    branches: [ "feat/app-tour-20261129" ]
+    branches: [ "feat/app-tour-20261129", "render/about-notice-20261129" ]
     paths:
       - ".github/workflows/tour-render.yml"
       - "app/src/main/java/com/frpboy/seali/ui/page/onboarding/**"
