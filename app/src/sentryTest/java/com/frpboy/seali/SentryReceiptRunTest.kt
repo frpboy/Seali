@@ -1,7 +1,6 @@
 package com.frpboy.seali
 
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
 import com.frpboy.seali.util.CrashReporting
 import com.frpboy.seali.util.FixedEventTransport
 import io.sentry.Sentry
@@ -38,7 +37,7 @@ class SentryReceiptRunTest {
         FixedEventTransport.connectionFactory = { url ->
             original(url).also { connections.add(it) }
         }
-        val context = ApplicationProvider.getApplicationContext<Context>()
+        val context = org.robolectric.RuntimeEnvironment.getApplication() as Context
         CrashReporting.init(context)
         val sentAtMs = System.currentTimeMillis()
         CrashReporting.capture(RuntimeException("receipt run, content is discarded by the boundary"))

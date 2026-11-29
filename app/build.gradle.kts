@@ -121,6 +121,10 @@ tasks.configureEach {
 }
 
 android {
+    testOptions {
+        unitTests { isIncludeAndroidResources = providers.gradleProperty("SEALI_SENTRY_TEST_RECEIPT").isPresent }
+    }
+
     compileSdk = 36
 
     if (signingConfigured) {
@@ -378,6 +382,8 @@ dependencies {
     implementation(project(":frpboy-mmkv"))
 
     testImplementation(libs.junit4)
+    // Side-branch Sentry receipt run only (opt-in, JVM): real CrashReporting.init needs a Context.
+    testImplementation("org.robolectric:robolectric:4.14.1")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test)
     debugImplementation("androidx.compose.ui:ui-test-manifest")
@@ -412,5 +418,12 @@ androidComponents {
                 dependsOn(verifyOwned)
             }
         }
+    }
+}
+
+// The opt-in Sentry receipt run (Robolectric) is excluded from every ordinary test run.
+tasks.withType<Test>().configureEach {
+    if (!providers.gradleProperty("SEALI_SENTRY_TEST_RECEIPT").isPresent) {
+        filter.excludeTestsMatching("com.frpboy.seali.SentryReceiptRunTest")
     }
 }
