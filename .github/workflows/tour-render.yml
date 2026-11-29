@@ -22,7 +22,7 @@ permissions:
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     # The private retain step reads the pinned draft release and adds two new assets, which needs
     # contents: write; there are no per-step permissions. The token is exposed only to the custody
     # download and retain steps. Checkout persists no credentials and the Gradle/render steps get no token or secret.
@@ -32,10 +32,17 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+      - name: Check out public producer at reviewed immutable source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          repository: frpboy/youtubedl-android
+          ref: 8f86400423c0acfb14630bec7ffb47b0fb0b6578
+          path: .qualification/producer
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '17'
       - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
         with:
           log-accepted-android-sdk-licenses: false
@@ -43,9 +50,29 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
       - name: Install compile platform
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Build public producer locally and execute its 38 units
+        working-directory: .qualification/producer
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon :common:publishReleasePublicationToStagingRepository :library:publishReleasePublicationToStagingRepository :ffmpeg:publishReleasePublicationToStagingRepository :library:testReleaseUnitTest
+          python3 scripts/verify-publication.py --repository build/staging-deploy --group io.github.frpboy.youtubedl-android --version 0.1.0-alpha.8 --engine-sha256 "$(cat engine-sha256.txt)" --engine-checker-sha256 "$(cat engine-checker-sha256.txt)"
+      - name: Require exact reviewed artifact bytes without automatic lock regeneration
+        run: |
+          set -euo pipefail
+          test ! -e .qualification/maven
+          cp -R .qualification/producer/build/staging-deploy .qualification/maven
+          python3 scripts/build-contract/verify-alpha7-maven.py --root . --lock scripts/build-contract/alpha8-maven-lock.json
+          python3 scripts/build-contract/test-alpha8-maven-inputs.py
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
       # Resource merging for the Robolectric test runs mergeGenericDebugAssets, which the build
-      # gates on staged, hash-locked custody inputs (run 46226680192 failed exactly there). Same
-      # fail-closed chain as the reviewed build-gates lane; the token reaches only the download.
+      # gates on staged, hash-locked custody inputs, which in turn verify the byte-locked Maven set
+      # (runs 46226680192 and 46226862143 failed there without it). So the producer rebuild, Maven lock
+      # and custody chain are the reviewed build-gates lane's, copied unchanged; the token reaches
+      # only the custody download and the retain step.
       - name: Stage locked unpublished ARM64 custody inputs
         env:
           GH_TOKEN: ${{ github.token }}
