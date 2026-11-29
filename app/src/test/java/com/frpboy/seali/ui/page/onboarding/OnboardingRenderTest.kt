@@ -204,6 +204,36 @@ class OnboardingRenderTest {
             }
             assertTrue("empty render for ${s.name}", file.length() > 2000)
         }
-        File(outDir, "capture-methods.txt").writeText(methods.joinToString("\n", postfix = "\n"))
+        File(outDir, "capture-methods.txt").appendText(methods.joinToString("\n", postfix = "\n"))
+    }
+
+    /**
+     * RENDER, NOT DEVICE. Draws the About page's privacy-policy row in both states on the JVM:
+     * the GitHub-build error-notice wording and the plain link row used by Play, F-Droid and debug
+     * builds. The condition that picks the state (non-blank DSN and not a debug build) is NOT
+     * exercised here; both states are injected. No reporting code runs.
+     */
+    @Test
+    fun renderAboutPrivacyRows() {
+        assumeTrue("render lane only", System.getenv("SEALI_RENDER") != null)
+        rule.setContent {
+            SealTheme(darkTheme = false) {
+                androidx.compose.foundation.layout.Column {
+                    com.frpboy.seali.ui.page.settings.about.PrivacyPolicyRow(showErrorNotice = true) {}
+                    com.frpboy.seali.ui.page.settings.about.PrivacyPolicyRow(showErrorNotice = false) {}
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.onNodeWithText(rule.activity.getString(R.string.privacy_policy_error_notice_desc)).assertIsDisplayed()
+        val outDir = File(System.getProperty("seali.render.dir") ?: "build/render").apply { mkdirs() }
+        val bitmap = snapshot("about-privacy-rows")
+        assertTrue("render of about rows is blank", distinctColors(bitmap) >= 4)
+        val file = File(outDir, "90-about-privacy-rows-light.png")
+        FileOutputStream(file).use { out ->
+            assertTrue("PNG encode failed", bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out))
+        }
+        assertTrue("empty about render", file.length() > 2000)
+        File(outDir, "capture-methods.txt").appendText(methods.joinToString("\n", postfix = "\n"))
     }
 }

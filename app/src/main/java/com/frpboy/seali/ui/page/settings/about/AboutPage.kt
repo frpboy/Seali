@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import com.frpboy.seali.App
+import com.frpboy.seali.BuildConfig
 import com.frpboy.seali.App.Companion.packageInfo
 import com.frpboy.seali.R
 import com.frpboy.seali.ui.component.BackButton
@@ -155,10 +156,9 @@ fun AboutPage(
                     }
                 }
                 item {
-                    PreferenceItem(
-                        title = stringResource(R.string.privacy_policy),
-                        description = aboutLinkLabel(privacyPolicyUrl),
-                        icon = Icons.Outlined.PrivacyTip,
+                    PrivacyPolicyRow(
+                        showErrorNotice =
+                            BuildConfig.SEALI_SENTRY_DSN.isNotBlank() && !BuildConfig.DEBUG,
                     ) {
                         openUrl(privacyPolicyUrl)
                     }
@@ -307,5 +307,24 @@ fun AutoUpdateUnavailableDialog(onDismissRequest: () -> Unit = {}) {
                     ),
             )
         },
+    )
+}
+
+/**
+ * Privacy policy row. Release builds that carry a reporting DSN (GitHub builds only) say that a
+ * minimal error notice is sent; Play, F-Droid and debug builds keep the plain link label.
+ */
+@Composable
+internal fun PrivacyPolicyRow(showErrorNotice: Boolean, onClick: () -> Unit) {
+    PreferenceItem(
+        title = stringResource(R.string.privacy_policy),
+        description =
+            if (showErrorNotice) {
+                stringResource(R.string.privacy_policy_error_notice_desc)
+            } else {
+                aboutLinkLabel(privacyPolicyUrl)
+            },
+        icon = Icons.Outlined.PrivacyTip,
+        onClick = onClick,
     )
 }

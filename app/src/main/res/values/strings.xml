@@ -258,6 +258,7 @@
     <string name="disable_preview_desc">No display of thumbnails during download</string>
     <string name="privacy">Privacy</string>
     <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_error_notice_desc">This build sends a minimal error notice when the app hits an error. It has no setting; see the privacy policy.</string>
     <string name="use_custom_command">Use custom command</string>
     <string name="private_directory">Private directory</string>
     <string name="private_directory_desc">Store downloads in a hidden directory</string>
@@ -458,6 +459,8 @@
     <string name="all_languages">All languages</string>
     <string name="playlist">Playlist</string>
     <string name="proceed">Continue</string>
+    <!-- DRAFT wording, shown only in the Play edition; pending owner approval. -->
+    <string name="rights_confirmation">I have the right to copy every item selected here because I own it, have permission, or its licence or public-domain status permits copying.</string>
     <string name="preset">Preset</string>
     <string name="prefer_placeholder">Prefer %1$s</string>
     <string name="custom_format_selection_desc">Choose from formats, subtitles, and customize further</string>
