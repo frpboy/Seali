@@ -111,6 +111,11 @@ jobs:
           echo "rendered PNGs: $n"
           test "$n" -eq 31
           (cd app/build/render && sha256sum *.png | sort -k2 > index.sha256)
+      - name: Print render test failure trace (no secrets in this lane)
+        if: failure()
+        run: |
+          f=app/build/test-results/testGenericDebugUnitTest/TEST-com.frpboy.seali.ui.page.onboarding.OnboardingRenderTest.xml
+          test -f "$f" && grep -m1 -A45 '<failure' "$f" | cut -c1-240 || echo "no result XML"
       # PNGs stay private: one run-bound tar plus receipt as NEW assets on the same pinned
       # unpublished draft release. No public artifact, no overwrite, no delete, no retry.
       - name: Retain render archive in unpublished custody only
