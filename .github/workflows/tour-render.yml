@@ -24,8 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # The private retain step reads the pinned draft release and adds two new assets, which needs
-    # contents: write; there are no per-step permissions. The token is exposed only to that one
-    # step. Checkout persists no credentials and the Gradle/render steps get no token or secret.
+    # contents: write; there are no per-step permissions. The token is exposed only to the custody
+    # download and retain steps. Checkout persists no credentials and the Gradle/render steps get no token or secret.
     permissions:
       contents: write
     steps:
@@ -43,8 +43,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
       - name: Install compile platform
         run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
-      # Minimum chain: the same payload-free unit-test invocation Android CI already uses
-      # (-PfunctionalAlphaCandidate, no producer rebuild, no custody staging, no APK).
+      # Resource merging for the Robolectric test runs mergeGenericDebugAssets, which the build
+      # gates on staged, hash-locked custody inputs (run 46226680192 failed exactly there). Same
+      # fail-closed chain as the reviewed build-gates lane; the token reaches only the download.
+      - name: Stage locked unpublished ARM64 custody inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/build-contract/test-inputs.py
+          python3 scripts/build-contract/custody-inputs.py download --output "$RUNNER_TEMP/seali-alpha7-arm64-inputs.tar"
+          python3 scripts/build-contract/stage-alpha7-inputs.py --archive "$RUNNER_TEMP/seali-alpha7-arm64-inputs.tar" --root "$GITHUB_WORKSPACE" --lock scripts/build-contract/alpha7-input-lock.json
+          python3 scripts/build-contract/verify-alpha7-inputs.py --root "$GITHUB_WORKSPACE"
+      # Minimum chain: payload-free unit-test invocation as in Android CI, no producer rebuild, no APK.
       - name: Record resolved render-test dependencies
         run: |
           set -euo pipefail
