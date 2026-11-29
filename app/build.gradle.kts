@@ -393,3 +393,11 @@ androidComponents {
         }
     }
 }
+
+// The JVM render test (Robolectric) runs only in the render lane (-PsealiRenderTests). Excluding it
+// at the task level keeps it from being loaded at all in every normal unit run (generic, play, fdroid).
+tasks.withType<Test>().configureEach {
+    if (!providers.gradleProperty("sealiRenderTests").isPresent) {
+        filter.excludeTestsMatching("com.frpboy.seali.ui.page.onboarding.OnboardingRenderTest")
+    }
+}
