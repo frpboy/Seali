@@ -1,0 +1,84 @@
+name: Tour render (JVM, not device)
+
+# REVIEW DRAFT. Renders the real onboarding composables on the JVM (Robolectric native
+# graphics) and retains PNGs plus an index privately as one new asset on the unpublished custody draft release (no public artifact). This is NOT a
+# device or emulator run: it proves layout and wording only, not system permission screens,
+# OS state reads, activity flow or OEM behavior. No signing, no APK, no release, no publish,
+# no billing. Runs only for pushes to the tour branch that touch the tour sources.
+
+on:
+  push:
+    branches: [ "feat/app-tour-20261129" ]
+    paths:
+      - ".github/workflows/tour-render.yml"
+      - "app/src/main/java/com/frpboy/seali/ui/page/onboarding/**"
+      - "app/src/test/java/com/frpboy/seali/ui/page/onboarding/**"
+      - "app/build.gradle.kts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The private retain step reads the pinned draft release and adds two new assets, which needs
+    # contents: write; there are no per-step permissions. The token is exposed only to that one
+    # step. Checkout persists no credentials and the Gradle/render steps get no token or secret.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407
+        with:
+          log-accepted-android-sdk-licenses: false
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a
+      - name: Install compile platform
+        run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      # Minimum chain: the same payload-free unit-test invocation Android CI already uses
+      # (-PfunctionalAlphaCandidate, no producer rebuild, no custody staging, no APK).
+      - name: Record resolved render-test dependencies
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon -PfunctionalAlphaCandidate -PsealiRenderTests :app:dependencies --configuration genericDebugUnitTestRuntimeClasspath > "$RUNNER_TEMP/test-deps.txt"
+          grep -iE 'robolectric|ui-test' "$RUNNER_TEMP/test-deps.txt" | sort -u | head -40
+      - name: Render tour steps (JVM, not device)
+        env:
+          SEALI_RENDER: "1"
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon -PfunctionalAlphaCandidate -PsealiRenderTests :app:testGenericDebugUnitTest --tests 'com.frpboy.seali.ui.page.onboarding.OnboardingRenderTest' --tests 'com.frpboy.seali.OnboardingEligibilityTest'
+          python3 - <<'PYEOF'
+          import glob, sys, xml.etree.ElementTree as ET
+          for cls in ["com.frpboy.seali.ui.page.onboarding.OnboardingRenderTest", "com.frpboy.seali.OnboardingEligibilityTest"]:
+              paths = glob.glob(f"app/build/test-results/testGenericDebugUnitTest/TEST-{cls}.xml")
+              if len(paths) != 1:
+                  sys.exit(f"::error::expected one result XML for {cls}, found {len(paths)}")
+              r = ET.parse(paths[0]).getroot()
+              t, f, e, s = (int(r.get(k, 0)) for k in ("tests", "failures", "errors", "skipped"))
+              print(f"{cls}: tests={t} failures={f} errors={e} skipped={s}")
+              if f or e or s or t == 0:
+                  sys.exit(f"::error::{cls} not clean")
+          PYEOF
+          n=$(find app/build/render -name '*.png' | wc -l)
+          echo "rendered PNGs: $n"
+          test "$n" -eq 31
+          (cd app/build/render && sha256sum *.png | sort -k2 > index.sha256)
+      # PNGs stay private: one run-bound tar plus receipt as NEW assets on the same pinned
+      # unpublished draft release. No public artifact, no overwrite, no delete, no retry.
+      - name: Retain render archive in unpublished custody only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 scripts/build-contract/retain-render-archive.py --render-dir app/build/render --receipt-out "$RUNNER_TEMP/render-receipt.json"
+          cat "$RUNNER_TEMP/render-receipt.json"

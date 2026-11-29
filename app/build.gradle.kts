@@ -132,6 +132,12 @@ android {
 
     buildFeatures { buildConfig = true }
 
+    // Only the render workflow (-PsealiRenderTests) merges resources into unit tests, so every other
+    // unit run keeps its current setup. The render test skips itself without SEALI_RENDER.
+    testOptions {
+        unitTests { isIncludeAndroidResources = providers.gradleProperty("sealiRenderTests").isPresent }
+    }
+
     defaultConfig {
         // Public Sentry DSN (client key, not a secret). Empty disables reporting.
         val sentryDsn: String = providers.gradleProperty("SEALI_SENTRY_DSN").orElse("").get()
@@ -347,6 +353,10 @@ dependencies {
     implementation(project(":frpboy-mmkv"))
 
     testImplementation(libs.junit4)
+    // Render-only harness (JVM, no device): real composables drawn with Robolectric native graphics.
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test)
+    testImplementation("org.robolectric:robolectric:4.14.1")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test)
     debugImplementation("androidx.compose.ui:ui-test-manifest")

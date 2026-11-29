@@ -148,7 +148,6 @@ fun OnboardingDialog(onFinished: (OnboardingResult) -> Unit) {
     // Set once the notification prompt was answered on this step (survives rotation).
     var promptAnswered by rememberSaveable(pageIndex) { mutableStateOf(false) }
     val controls = stepControls(page, granted, promptAnswered)
-    val step = info(page)
     // Back = INTERRUPTED (state-honest: neither a decline nor a completion). Outside tap is off.
     Dialog(
         onDismissRequest = { onFinished(OnboardingResult.INTERRUPTED) },
@@ -159,94 +158,128 @@ fun OnboardingDialog(onFinished: (OnboardingResult) -> Unit) {
                 usePlatformDefaultWidth = false,
             ),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        OnboardingStepScreen(
+            page = page,
+            pageIndex = pageIndex,
+            pageCount = pages.size,
+            controls = controls,
+            launchFailed = launchFailed,
+            isLast = isLast,
+            onSkip = { onFinished(OnboardingResult.SKIPPED) },
+            onNotNow = advance,
+            onBack = { launchFailed = false; pageIndex -= 1 },
+            advance = advance,
+            onPromptAnswered = { promptAnswered = true },
+            onLaunchFailed = { launchFailed = true },
+        )
+    }
+}
+
+/** Stateless body of one tour step. Used by the dialog and rendered directly by the JVM render
+ * test, so the pictures show the real composable, not a copy. */
+@Composable
+internal fun OnboardingStepScreen(
+    page: OnboardingPage,
+    pageIndex: Int,
+    pageCount: Int,
+    controls: StepControls,
+    launchFailed: Boolean,
+    isLast: Boolean,
+    onSkip: () -> Unit,
+    onNotNow: () -> Unit,
+    onBack: () -> Unit,
+    advance: () -> Unit,
+    onPromptAnswered: () -> Unit,
+    onLaunchFailed: () -> Unit,
+) {
+    val step = info(page)
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+        Column(
+            modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),
+        ) {
+            Text(
+                stringResource(R.string.onboarding_step_of, pageIndex + 1, pageCount),
+                style = MaterialTheme.typography.labelLarge,
+            )
+            LinearProgressIndicator(
+                progress = { (pageIndex + 1).toFloat() / pageCount },
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+            )
             Column(
-                modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(24.dp),
+                modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    stringResource(R.string.onboarding_step_of, pageIndex + 1, pages.size),
-                    style = MaterialTheme.typography.labelLarge,
-                )
-                LinearProgressIndicator(
-                    progress = { (pageIndex + 1).toFloat() / pages.size },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                )
-                Column(
-                    modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(modifier = Modifier.size(72.dp), imageVector = step.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(24.dp))
-                    Text(stringResource(step.title), style = MaterialTheme.typography.headlineSmall)
-                    Spacer(Modifier.height(12.dp))
-                    Text(stringResource(step.desc), style = MaterialTheme.typography.bodyLarge)
-                    if (step.chips.isNotEmpty()) {
-                        Spacer(Modifier.height(20.dp))
-                        // Plain, non-clickable labels (not controls) reusing the app's own strings.
-                        Row(
-                            modifier = Modifier.horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            step.chips.forEach {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = MaterialTheme.colorScheme.secondaryContainer,
-                                ) {
-                                    Text(
-                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                        text = stringResource(it),
-                                        style = MaterialTheme.typography.labelLarge,
-                                    )
-                                }
+                Icon(modifier = Modifier.size(72.dp), imageVector = step.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(Modifier.height(24.dp))
+                Text(stringResource(step.title), style = MaterialTheme.typography.headlineSmall)
+                Spacer(Modifier.height(12.dp))
+                Text(stringResource(step.desc), style = MaterialTheme.typography.bodyLarge)
+                if (step.chips.isNotEmpty()) {
+                    Spacer(Modifier.height(20.dp))
+                    // Plain, non-clickable labels (not controls) reusing the app's own strings.
+                    Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        step.chips.forEach {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                            ) {
+                                Text(
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                    text = stringResource(it),
+                                    style = MaterialTheme.typography.labelLarge,
+                                )
                             }
                         }
                     }
-                    when (controls.note) {
-                        StepNote.ALREADY_ALLOWED ->
-                            Text(
-                                modifier = Modifier.padding(top = 16.dp),
-                                text =
-                                    stringResource(
-                                        if (page == OnboardingPage.BATTERY) R.string.onboarding_battery_already
-                                        else R.string.onboarding_permission_already
-                                    ),
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                        StepNote.NOT_ENABLED ->
-                            Text(
-                                modifier = Modifier.padding(top = 16.dp),
-                                text = stringResource(R.string.onboarding_not_enabled),
-                                style = MaterialTheme.typography.titleSmall,
-                            )
-                        StepNote.NONE -> {}
-                    }
-                    if (launchFailed) {
+                }
+                when (controls.note) {
+                    StepNote.ALREADY_ALLOWED ->
                         Text(
-                            modifier = Modifier.padding(top = 12.dp),
-                            text = stringResource(R.string.onboarding_settings_launch_failed),
+                            modifier = Modifier.padding(top = 16.dp),
+                            text =
+                                stringResource(
+                                    if (page == OnboardingPage.BATTERY) R.string.onboarding_battery_already
+                                    else R.string.onboarding_permission_already
+                                ),
+                            style = MaterialTheme.typography.titleSmall,
                         )
-                    }
+                    StepNote.NOT_ENABLED ->
+                        Text(
+                            modifier = Modifier.padding(top = 16.dp),
+                            text = stringResource(R.string.onboarding_not_enabled),
+                            style = MaterialTheme.typography.titleSmall,
+                        )
+                    StepNote.NONE -> {}
                 }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    when {
-                        page == OnboardingPage.WELCOME ->
-                            // The only explicit decline in the tour.
-                            TextButton(onClick = { onFinished(OnboardingResult.SKIPPED) }) {
-                                Text(stringResource(R.string.onboarding_skip))
-                            }
-                        controls.showNotNow ->
-                            TextButton(onClick = advance) { Text(stringResource(R.string.onboarding_not_now)) }
-                        else ->
-                            TextButton(onClick = { launchFailed = false; pageIndex -= 1 }) {
-                                Text(stringResource(R.string.onboarding_back))
-                            }
-                    }
-                    PageAction(page, controls = controls, isLast = isLast, advance = advance, onPromptAnswered = { promptAnswered = true }, onLaunchFailed = { launchFailed = true })
+                if (launchFailed) {
+                    Text(
+                        modifier = Modifier.padding(top = 12.dp),
+                        text = stringResource(R.string.onboarding_settings_launch_failed),
+                    )
                 }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                when {
+                    page == OnboardingPage.WELCOME ->
+                        // The only explicit decline in the tour.
+                        TextButton(onClick = { onSkip() }) {
+                            Text(stringResource(R.string.onboarding_skip))
+                        }
+                    controls.showNotNow ->
+                        TextButton(onClick = onNotNow) { Text(stringResource(R.string.onboarding_not_now)) }
+                    else ->
+                        TextButton(onClick = onBack) {
+                            Text(stringResource(R.string.onboarding_back))
+                        }
+                }
+                PageAction(page, controls = controls, isLast = isLast, advance = advance, onPromptAnswered = onPromptAnswered, onLaunchFailed = onLaunchFailed)
             }
         }
     }
@@ -257,7 +290,7 @@ fun OnboardingDialog(onFinished: (OnboardingResult) -> Unit) {
  * to open does not advance silently: a generic settings fallback is tried, then [onLaunchFailed]
  * shows an inline message and the user stays on the step. */
 @Composable
-private fun PageAction(
+internal fun PageAction(
     page: OnboardingPage,
     controls: StepControls,
     isLast: Boolean,
