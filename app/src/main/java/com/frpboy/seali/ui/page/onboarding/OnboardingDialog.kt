@@ -92,8 +92,12 @@ private fun info(page: OnboardingPage): StepInfo =
         OnboardingPage.INSTALL_UPDATES -> StepInfo(Icons.Outlined.SystemUpdate, R.string.onboarding_updates_title, R.string.onboarding_updates_desc)
     }
 
-/** Per-app system question for this build only; generic flavor declares the permission, play never does. */
-@android.annotation.SuppressLint("BatteryLife")
+/**
+ * Per-app system question. Only reached when this build declares the permission (generic flavor;
+ * play removes it). Android lint's BatteryLife check flags this on purpose, because Google Play
+ * restricts it; it is deliberately NOT suppressed so the warning stays visible, and the Play
+ * boundary is enforced by the play manifest removal plus the merged-manifest CI check.
+ */
 private fun requestBatteryExemption(context: android.content.Context, pkg: Uri) {
     context.startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, pkg))
 }
