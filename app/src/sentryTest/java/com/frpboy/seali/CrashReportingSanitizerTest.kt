@@ -2,7 +2,10 @@ package com.frpboy.seali
 
 import com.frpboy.seali.util.CrashReporting
 import com.frpboy.seali.util.FixedEventTransport
+import com.frpboy.seali.BuildConfig
 import com.frpboy.seali.util.applyPrivacyDefaults
+import com.frpboy.seali.util.environmentFor
+import com.frpboy.seali.util.reportingAllowed
 import io.sentry.Attachment
 import io.sentry.Breadcrumb
 import io.sentry.Hint
@@ -124,7 +127,7 @@ class CrashReportingSanitizerTest {
         }
         assertEquals(SentryLevel.ERROR, out.level)
         assertEquals("app", out.logger)
-        assertEquals("production", out.environment)
+        assertEquals(environmentFor(BuildConfig.DEBUG), out.environment)
         assertEquals("app error - details withheld by privacy boundary", out.message?.message)
         assertEquals("AppError", out.exceptions?.single()?.type)
         assertNull(out.user)
@@ -512,5 +515,21 @@ class CrashReportingSanitizerTest {
         assertNull(options.tracesSampleRate)
         assertNull(options.profilesSampleRate)
         assertFalse(options.logs.isEnabled)
+    }
+
+    @Test
+    fun `debug builds report only as a deliberate test receipt`() {
+        val dsn = "https://key@example.invalid/1"
+        assertFalse(reportingAllowed("", debug = false, testReceipt = false))
+        assertFalse(reportingAllowed("", debug = false, testReceipt = true))
+        assertTrue(reportingAllowed(dsn, debug = false, testReceipt = false))
+        assertFalse(reportingAllowed(dsn, debug = true, testReceipt = false))
+        assertTrue(reportingAllowed(dsn, debug = true, testReceipt = true))
+    }
+
+    @Test
+    fun `debug and test receipt events use the test environment`() {
+        assertEquals("test", environmentFor(true))
+        assertEquals("production", environmentFor(false))
     }
 }

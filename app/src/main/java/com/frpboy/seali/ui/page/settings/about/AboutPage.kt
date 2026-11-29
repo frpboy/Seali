@@ -49,6 +49,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import com.frpboy.seali.App
+import com.frpboy.seali.BuildConfig
 import com.frpboy.seali.App.Companion.packageInfo
 import com.frpboy.seali.R
 import com.frpboy.seali.ui.component.BackButton
@@ -157,7 +158,14 @@ fun AboutPage(
                 item {
                     PreferenceItem(
                         title = stringResource(R.string.privacy_policy),
-                        description = aboutLinkLabel(privacyPolicyUrl),
+                        description =
+                            if (BuildConfig.SEALI_SENTRY_DSN.isNotBlank() && !BuildConfig.DEBUG) {
+                                // Release builds that carry a reporting DSN (GitHub builds only)
+                                // say so here; Play, F-Droid and debug builds keep the plain link.
+                                stringResource(R.string.privacy_policy_error_notice_desc)
+                            } else {
+                                aboutLinkLabel(privacyPolicyUrl)
+                            },
                         icon = Icons.Outlined.PrivacyTip,
                     ) {
                         openUrl(privacyPolicyUrl)
