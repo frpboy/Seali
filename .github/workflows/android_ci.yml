@@ -22,6 +22,11 @@ on:
         type: boolean
         required: false
         default: false
+      sentry_receipt:
+        description: 'Side branch only: one opt-in test-environment Sentry receipt run (JVM, not device)'
+        type: boolean
+        required: false
+        default: false
       run_history_ui:
         description: 'Run the Android history UI check on an existing KVM-capable runner'
         type: boolean
@@ -197,6 +202,12 @@ jobs:
       # Consumer tests do not replace that producer coverage or Android runtime checks.
       - name: Run generic debug unit tests
         run: ./gradlew -PfunctionalAlphaCandidate testGenericDebugUnitTest
+
+      - name: Sentry test-environment receipt (opt-in, one event, JVM not device)
+        if: ${{ inputs.sentry_receipt }}
+        env:
+          SEALI_SENTRY_RECEIPT: "1"
+        run: ./gradlew -PfunctionalAlphaCandidate -PSEALI_SENTRY_TEST_RECEIPT=true testGenericDebugUnitTest --tests 'com.frpboy.seali.SentryReceiptRunTest' -i --console=plain 2>&1 | grep -E "SENTRY_RECEIPT_RESULT|SentryReceiptRunTest|BUILD "
 
       - name: Run buildSrc unit tests
         run: ./gradlew -p buildSrc test --console=plain
