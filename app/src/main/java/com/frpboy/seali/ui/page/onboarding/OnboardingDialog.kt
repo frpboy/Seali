@@ -20,7 +20,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Settings as SettingsIcon
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.BatteryChargingFull
 import androidx.compose.material.icons.outlined.Storage
@@ -42,7 +42,12 @@ import androidx.compose.material.icons.outlined.Downloading
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -78,7 +83,7 @@ private fun info(page: OnboardingPage): StepInfo =
         OnboardingPage.FOLDER -> StepInfo(Icons.Outlined.Folder, R.string.onboarding_folder_title, R.string.onboarding_folder_desc, listOf(R.string.download_directory))
         OnboardingPage.QUEUE -> StepInfo(Icons.Outlined.Downloading, R.string.onboarding_queue_title, R.string.onboarding_queue_desc, listOf(R.string.all, R.string.status_downloading, R.string.queue_failed_or_canceled, R.string.status_completed))
         OnboardingPage.FINISHED -> StepInfo(Icons.Outlined.CheckCircle, R.string.onboarding_finished_title, R.string.onboarding_finished_desc, listOf(R.string.status_completed, R.string.downloads_history))
-        OnboardingPage.SETTINGS -> StepInfo(Icons.Outlined.Settings, R.string.onboarding_settings_title, R.string.onboarding_settings_desc, listOf(R.string.settings, R.string.replay_app_tour))
+        OnboardingPage.SETTINGS -> StepInfo(Icons.Outlined.SettingsIcon, R.string.onboarding_settings_title, R.string.onboarding_settings_desc, listOf(R.string.settings, R.string.replay_app_tour))
         OnboardingPage.NOTIFICATIONS -> StepInfo(Icons.Outlined.Notifications, R.string.onboarding_notifications_title, R.string.onboarding_notifications_desc)
         OnboardingPage.BATTERY -> StepInfo(Icons.Outlined.BatteryChargingFull, R.string.onboarding_battery_title, R.string.onboarding_battery_desc)
         OnboardingPage.FILE_ACCESS -> StepInfo(Icons.Outlined.Storage, R.string.onboarding_files_title, R.string.onboarding_files_desc)
@@ -129,7 +134,17 @@ fun OnboardingDialog(onFinished: (OnboardingResult) -> Unit) {
         launchFailed = false
         if (isLast) onFinished(OnboardingResult.DONE) else pageIndex += 1
     }
-    val granted = page.isPermissionStep && alreadyGranted(context, page)
+    // Re-read the OS state every time the app returns from a system settings screen.
+    var refreshTick by rememberSaveable { mutableIntStateOf(0) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refreshTick += 1
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val granted = page.isPermissionStep && refreshTick >= 0 && alreadyGranted(context, page)
     val step = info(page)
     // Back = INTERRUPTED (state-honest: neither a decline nor a completion). Outside tap is off.
     Dialog(
@@ -164,12 +179,23 @@ fun OnboardingDialog(onFinished: (OnboardingResult) -> Unit) {
                     Text(stringResource(step.desc), style = MaterialTheme.typography.bodyLarge)
                     if (step.chips.isNotEmpty()) {
                         Spacer(Modifier.height(20.dp))
-                        // Labels reuse the app's own strings so the tour names what the screen shows.
+                        // Plain, non-clickable labels (not controls) reusing the app's own strings.
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            step.chips.forEach { FilterChip(selected = false, onClick = {}, label = { Text(stringResource(it)) }) }
+                            step.chips.forEach {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                ) {
+                                    Text(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                                        text = stringResource(it),
+                                        style = MaterialTheme.typography.labelLarge,
+                                    )
+                                }
+                            }
                         }
                     }
                     if (granted) {
@@ -231,7 +257,6 @@ private fun PageAction(
     fun fallbackSettings() {
         try {
             context.startActivity(Intent(Settings.ACTION_SETTINGS))
-            advance()
         } catch (e: ActivityNotFoundException) {
             onLaunchFailed()
         } catch (e: SecurityException) {
@@ -240,8 +265,9 @@ private fun PageAction(
     }
     fun launchSettings(intent: Intent) {
         try {
+            // Stay on this step: the lifecycle observer re-reads the OS state on return and
+            // the step then offers Next (granted) or Not now / the button again (not granted).
             context.startActivity(intent)
-            advance()
         } catch (e: ActivityNotFoundException) {
             fallbackSettings()
         } catch (e: SecurityException) {

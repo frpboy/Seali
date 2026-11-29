@@ -98,7 +98,7 @@
     <string name="onboarding_notifications_desc">Seali shows progress and completion in notifications, so you can leave the app while downloads run. Android asks for permission next.</string>
     <string name="onboarding_allow_notifications">Allow notifications</string>
     <string name="onboarding_battery_title">Keep downloads running</string>
-    <string name="onboarding_battery_desc">Long downloads can be stopped when Android saves battery. Android will open a list of apps: find Seali, tap it, then choose Unrestricted. Nothing changes unless you pick it.</string>
+    <string name="onboarding_battery_desc">Long downloads can be stopped when Android saves battery. Android will open its battery settings, which may be a list of apps. Find Seali and choose the option that lets it run without restrictions. The name differs by phone, for example Unrestricted or Don\'t optimize. Nothing changes unless you pick it.</string>
     <string name="onboarding_battery_already">Seali is already allowed to run in the background. Nothing to change here.</string>
     <string name="onboarding_permission_already">Already allowed.</string>
     <string name="onboarding_allow_files">Allow file access</string>
@@ -123,10 +123,8 @@
     <string name="onboarding_settings_desc">Settings has General, download folder and format options. Settings, then Replay app tour, shows this tour again.</string>
     <string name="onboarding_files_title">File access</string>
     <string name="onboarding_files_desc">Seali can save to a folder outside its own storage if you allow access to all files. This is optional. Android shows its own settings screen next.</string>
-    <string name="onboarding_allow_files">Allow file access</string>
     <string name="onboarding_updates_title">Installing updates</string>
     <string name="onboarding_updates_desc">To install a downloaded engine or app update, Android needs your permission for Seali to install apps. This is separate from file access and optional. Android shows its own settings screen next.</string>
-    <string name="onboarding_allow_updates">Allow installing updates</string>
     <string name="replay_app_tour">Replay app tour</string>
     <string name="replay_app_tour_desc">Show the first-launch guide and permission steps again</string>
     <string name="onboarding_settings_launch_failed">Could not open system settings. You can change this later in the app\'s settings.</string>
