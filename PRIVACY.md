@@ -10,7 +10,8 @@ This policy describes the Android application **Seali**, developed by Rahul ([@f
 
 - Seali does not require an account and does not provide a developer-operated cloud account or sync service.
 - The current Android implementation does not include advertising or usage-analytics SDKs.
-- Seali does not automatically upload your download history, saved cookies, or crash reports to the developer.
+- Seali does not automatically upload your download history or saved cookies to the developer.
+- Crash reports: the Google Play build and the F-Droid build never send them. Release builds from the developer's GitHub releases send one minimal, fixed error notice when the app hits an error (see "Automatic error notices in GitHub release builds" below).
 - Media downloads and optional update checks require network connections to the relevant third-party services. Those services have their own privacy practices.
 
 ## Information handled on your device
@@ -23,7 +24,7 @@ Seali processes information needed to provide its features, including:
 - Cookies that you choose to use through Seali's built-in WebView or cookie feature.
 - Diagnostic information such as app version details and stack traces when an error occurs.
 
-Download history and application preferences are stored locally in the app's data area. Downloaded media is saved to the directory you select. Seali's crash screen and download-failure notifications can display diagnostic information, which may include web addresses or account-related details, and offer a copy action; this information stays on your device unless you choose to share it. Seali does not automatically transmit these reports to the developer.
+Download history and application preferences are stored locally in the app's data area. Downloaded media is saved to the directory you select. Seali's crash screen and download-failure notifications can display diagnostic information, which may include web addresses or account-related details, and offer a copy action; this information stays on your device unless you choose to share it. Seali does not transmit these on-device reports (the crash screen and download-failure text) to the developer.
 
 ## Network connections and third-party services
 
@@ -43,9 +44,17 @@ The About screen may open external services such as GitHub or the Seali support 
 
 ## Data sharing
 
-The developer does not receive your download history, saved cookies, or crash reports through an automatic Seali upload service. Information is sent to a media provider when you request a download, and to update services when an update check or download is performed. You may also choose to copy or share diagnostic text yourself; the destination you choose then handles that information.
+The developer does not receive your download history or saved cookies through an automatic Seali upload service. The only automatic report is the minimal error notice described under "Automatic error notices in GitHub release builds", sent by those builds only. Information is sent to a media provider when you request a download, and to update services when an update check or download is performed. You may also choose to copy or share diagnostic text yourself; the destination you choose then handles that information.
 
 Seali does not sell personal information.
+
+## Automatic error notices in GitHub release builds
+
+Release builds downloaded from the developer's GitHub releases (not the Google Play build, not the F-Droid build, and not debug or test builds) send a minimal error notice to the developer's Sentry project when the app itself hits an error. The notice is built from fixed text, not from the error: it carries a generic message ("app error - details withheld by privacy boundary"), a generic error type, the app version name and version code, and the "production" environment label. It does not carry stack traces, web addresses, file names or paths, cookies, account details, device or operating-system details, download history, or any identifier of you or your device, and no usage sessions or screenshots are recorded. At most one notice is sent per minute, and a failed send is dropped without retry.
+
+Sending the notice is a network request, so, as with any request, the receiving service (Sentry) sees your IP address as part of the connection. The notice itself does not contain it.
+
+This reporting has no setting in the app. To avoid it, use the Google Play or F-Droid build. The Google Play build does not send crash reports and its Play Console data-safety declaration states that no data is collected; that declaration describes the Play build only.
 
 ## Retention and deletion
 

@@ -65,7 +65,8 @@ if (hasAnyPlaySigningValue && !playSigningConfigured) {
     )
 }
 
-// Crash reporting (owner decision 2026-11-29): the owner's Sentry project is
+// Crash reporting (owner decision of 2026-11-15, "Enable for all", covering
+// minimal automatic reporting with a privacy-text update): the owner's Sentry project is
 // K4NN4N/seali (Android). Its DSN is a public client key, not a secret. It is
 // wired ONLY into the GitHub-channel flavors (generic, githubPreview) in
 // productFlavors below. The defaultConfig value stays blank, fdroid inherits
@@ -154,6 +155,14 @@ android {
         // Sentry DSN (see sealiSentryDsn above). Empty disables reporting in
         // CrashReporting.init.
         buildConfigField("String", "SEALI_SENTRY_DSN", "\"\"")
+        // Debug builds (CI, the Seali Test identity, local) never report unless
+        // built with -PSEALI_SENTRY_TEST_RECEIPT=true, and then only into the
+        // "test" environment (see CrashReporting.reportingAllowed).
+        buildConfigField(
+            "boolean",
+            "SEALI_SENTRY_TEST_RECEIPT",
+            (providers.gradleProperty("SEALI_SENTRY_TEST_RECEIPT").orNull == "true").toString(),
+        )
         applicationId = "com.frpboy.seali"
         minSdk = 26
         targetSdk = 36
