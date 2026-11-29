@@ -197,6 +197,12 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
             resValue("string", "app_name", "Seali Debug")
+            // Opt-in side-by-side identity for private handoff builds: only when
+            // -PsealiSideBySide=true is passed. Default builds are unchanged.
+            if (providers.gradleProperty("sealiSideBySide").orNull == "true") {
+                applicationIdSuffix = ".debug.sbs"
+                resValue("string", "app_name", "Seali Debug SBS")
+            }
         }
     }
 

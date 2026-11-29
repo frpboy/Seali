@@ -158,7 +158,7 @@ jobs:
       - name: Assemble ARM64 app and instrumentation APKs
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon assembleGenericDebug assembleGenericDebugAndroidTest
+          ./gradlew --no-daemon assembleGenericDebug assembleGenericDebugAndroidTest -PsealiSideBySide=true
           mapfile -t app_apk < <(find app/build/outputs/apk/generic/debug -maxdepth 1 -name '*.apk' | sort)
           mapfile -t test_apk < <(find app/build/outputs/apk/androidTest/generic/debug -maxdepth 1 -name '*.apk' | sort)
           if [ "${#app_apk[@]}" -ne 1 ] || [ "${#test_apk[@]}" -ne 1 ]; then
