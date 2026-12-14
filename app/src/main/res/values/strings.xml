@@ -479,6 +479,7 @@
     <string name="queue_no_finished_this_session">No finished downloads in this session</string>
     <string name="queue_saved_history_hint">Saved downloads remain in Downloads. Open Downloads from the navigation menu to view your history.</string>
     <string name="queue_progress_percent">%1$d%%</string>
+    <string name="queue_progress_with_speed">%1$s • %2$s</string>
     <string name="queue_progress_eta">Estimated remaining: %1$s</string>
     <string name="seali_fetching_options_hint">Checking available formats and download options. Dismissing the sheet requests cancellation.</string>
     <string name="queue_restore_failed_preserved">The saved queue could not be restored. Its original backup is kept, and download history is unchanged. New queue changes will not be saved until restore succeeds.</string>

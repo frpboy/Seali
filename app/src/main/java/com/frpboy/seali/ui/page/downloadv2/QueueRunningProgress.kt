@@ -22,12 +22,13 @@ internal fun QueueRunningProgress(state: Task.DownloadState.Running, modifier: M
     Column(modifier = modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (progress == null) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         else LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+        val status = progress?.let { stringResource(R.string.queue_progress_percent, (it * 100).toInt()) }
+            ?: stringResource(R.string.status_downloading)
         Text(
-            text = progress?.let { stringResource(R.string.queue_progress_percent, (it * 100).toInt()) }
-                ?: stringResource(R.string.status_downloading),
+            text = telemetry.speed?.let { stringResource(R.string.queue_progress_with_speed, status, it) }
+                ?: status,
             style = MaterialTheme.typography.labelLarge,
         )
-        telemetry.speed?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         telemetry.eta?.let { Text(stringResource(R.string.queue_progress_eta, it), style = MaterialTheme.typography.bodySmall) }
     }
 }
