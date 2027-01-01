@@ -334,7 +334,7 @@ jobs:
         with:
           name: runtime-16kb-evidence
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 7
           path: |
             apk-under-test.txt
             zipalign-16k.txt

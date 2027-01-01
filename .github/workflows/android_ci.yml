@@ -973,7 +973,7 @@ jobs:
           name: seali-arm64-v8a
           path: release-assets/*-arm64-v8a.apk
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
 
       - name: Upload release checksums
         if: steps.signing.outputs.available == 'true' && (github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call') && inputs.publish_apk_artifacts == true
@@ -982,7 +982,7 @@ jobs:
           name: seali-checksums
           path: release-assets/SHA256SUMS
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 7
 
       # Public GitHub APK publication is handled only by the guarded draft
       # staging workflow. A tag build must not mutate an existing release.
@@ -1038,6 +1038,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
+          retention-days: 7
           name: classic-history-ui-evidence
           path: |
             classic-history.png
