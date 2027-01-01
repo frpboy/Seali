@@ -352,7 +352,7 @@ jobs:
         with:
           name: runtime-16kb-software-evidence
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 7
           path: |
             accel-mode.txt
             boot-timing.txt
